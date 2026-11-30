@@ -114,6 +114,8 @@ The package supports `swr@^2.0.0`. In the published 2.0.0, 2.1.0, 2.2.0, 2.3.0, 
 
 `FETCH` is still an undocumented tuple index. As with hook counts, `core` should check its shape (an array whose third item is a plain object) and hide the toggles if it doesn't match, rather than force a state it can't hold.
 
+The guard has the same kind of dependency. It lives in the `cache.set` wrapper, and the cache-observation spike falls back to polling when that wrapper can't be installed, for example on a frozen custom cache. Without the wrapper, a late response would end the forced state, so the toggles are hidden whenever the panel is polling.
+
 ## Decision
 
 **Force through `createCacheHelper`, hold with a parked `FETCH` entry, restore from a snapshot.**
@@ -127,6 +129,7 @@ Notes for the implementation (#23):
 - **Put it in `core`**: `forceState(cache, key, 'loading' | 'error') → restore`, idempotent per key, like `observeCache`.
 - **Disable both toggles while the key is validating** (`isValidating: true`).
 - **Guard the forced fields in `observeCache`'s `set` wrapper** while the key's `FETCH` entry is the parked one. Merge the forced `data`, `error`, `isLoading` and `isValidating` over writes to the key, and let other fields through.
+- **Hide both toggles when `observeCache` has fallen back to polling**, because there's no wrapper to hold the guard.
 - **Restore forced keys before Edit, Delete or Clear all.**
 - **End the forced state cleanly** when something else ends it (see "Ending a forced state"). Check on every write to the key and on the existing 500ms tick. If the parked entry is gone or replaced, settle its promise and drop the marker without touching `FETCH[key]`.
 - **Subscription keys:** offer Trigger error only. Trigger loading means nothing for a hook with no loading state.
