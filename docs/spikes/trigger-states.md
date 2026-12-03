@@ -4,9 +4,9 @@ Issue: #22 · Date: 2026-11-27 · SWR 2.5.1, React 19.3
 
 **Question:** can the panel put a key into a loading or error state, so the app's own loading and error UI renders, and can it put the key back afterwards? Do hooks re-render correctly when it does?
 
-**Decision:** yes. Write the forced state through SWR's own setter (`createCacheHelper` from `swr/_internal`), and hold it by parking a request that never settles in SWR's request table for that key. Restore writes back a snapshot of the entry and removes the parked request. While a key is forced, the panel's existing `cache.set` wrapper keeps the forced fields on every write to it, so a late response can't end the state. The toggles are disabled while the key is validating. No user setup is needed, and nothing is fetched on force or restore.
+**Decision:** yes. Write the forced state through SWR's own setter (`createCacheHelper` from `swr/_internal`), and hold it by parking a request that never settles in SWR's request table for that key. Restore removes the parked request and writes back what SWR would be showing without the panel: a snapshot from before forcing, updated with any real writes made while forced. While a key is forced, the panel's existing `cache.set` wrapper keeps the forced fields on every write to it, so a late response can't end the state. The toggles are disabled while the key is validating. No user setup is needed, and nothing is fetched on force or restore.
 
-The prototypes are 43 Vitest + React Testing Library tests, first in commit `03bf0bc` on this PR and then with review follow-ups in `8a74ba1`, `3b1057b`, `83a7d50` and `8bee081` (`packages/react/src/spike/trigger-states.test.tsx`), mounting real `useSWR`, `useSWRInfinite` and `useSWRSubscription` hooks. They were removed before merging.
+The prototypes are 49 Vitest + React Testing Library tests, first in commit `03bf0bc` on this PR and then with review follow-ups in `8a74ba1`, `3b1057b`, `83a7d50`, `8bee081` and `820b465` (`packages/react/src/spike/trigger-states.test.tsx`), mounting real `useSWR`, `useSWRInfinite` and `useSWRSubscription` hooks. They were removed before merging.
 
 ## Why the public API isn't enough
 
@@ -59,7 +59,7 @@ The panel can't abort A. SWR 2 calls the fetcher with only the key and no `Abort
 **Guard the forced fields in the `set` wrapper.** The panel already wraps `cache.set` on the app's cache to observe it (see the cache-observation spike). While a key is forced and its `FETCH` entry is still the parked one, that wrapper merges the forced `data`, `error`, `isLoading` and `isValidating` over every write to the key. Other fields, such as the `_k` a mounting hook writes, go through. Hooks read their state back from the cache, so a late write from A changes nothing on screen. Tests confirmed:
 
 - After the overlap, the forced state holds whether A rejects or resolves, and the hook's DOM doesn't change at all when A settles.
-- Restore gives back the snapshot from after B, which is the state SWR showed before forcing. If A is still pending after restore, it behaves exactly as it would without the panel.
+- Restore gives back what SWR would be showing without the panel (see Restore). If A resolved while forced, that's B's result. If A rejected, it's A's error with B's data, as SWR would have written it. If A is still pending after restore, it behaves exactly as it would without the panel.
 - A second hook mounting while forced shows the forced state, and its `_k` write goes through.
 
 The guard switches itself off when SWR removes or replaces the parked entry, so Revalidate, `unload()` and a paused `mutate(key)` still end the forced state, and their writes pass untouched. Tests confirmed all three.
@@ -80,17 +80,25 @@ Writes the panel didn't make can't end the state, because the guard keeps the fo
 
 ## Restore
 
-Before forcing, snapshot the entry's `data`, `error`, `isLoading` and `isValidating`. To restore:
+Before forcing, snapshot the entry's `data`, `error`, `isLoading` and `isValidating`. That snapshot becomes a shadow: what the entry would be without the panel.
+
+While the key is forced, the guard updates the shadow from every write it sees. SWR's setter merges each update into the entry it reads back, which is the guarded one, so the guard never sees the bare update. It compares each written field with what's stored and copies the ones that changed into the shadow. The guard goes in after the panel's own forcing write, so that write doesn't count.
+
+To restore:
 
 1. Remove the parked `FETCH` entry, but only if it's still the one the panel put there, then resolve its promise. Hooks waiting on it see the entry is gone and discard the result.
-2. Write all four fields back through the setter. Write every field explicitly. The setter merges, so a field left out keeps its forced value.
+2. Write the shadow's four fields back through the setter. Write every field explicitly. The setter merges, so a field left out keeps its forced value.
 
-The hook renders its original state, with no fetch. Later focus revalidations fetch normally again. Tests confirmed both, including for Suspense and `useSWRInfinite`. Because forcing waits for `isValidating` to be false, the snapshot never describes a request that's gone.
+With no writes while forced, the shadow is just the snapshot, and the hook renders its original state, with no fetch. Later focus revalidations fetch normally again. Tests confirmed both, including for Suspense and `useSWRInfinite`.
+
+With writes, restore shows the latest of them. Tests confirmed that the app's own `mutate(key, data, false)` made while forced shows after restore, as does a late rejection from an overlapping request. A subscription comes back with its latest message, or its latest error.
+
+The comparison has one blind spot. A write that sets a field to the value it already has while forced looks like no change. A test reproduced the case that matters: force loading on a key that already has an error, and while it's forced the app writes new data, which also clears the error. Forced loading already has `error: undefined`, so the shadow keeps the old error, and restore shows the old error with the new data. It needs an existing error and an app write during forcing, so it's documented rather than worked around. Because forcing waits for `isValidating` to be false, the snapshot never describes a request that's gone.
 
 ## Other hooks and options
 
 - **`useSWRInfinite`** reads its state from the `$inf$` key. Forcing that key drives the hook's `isLoading` and `error`, and restore works.
-- **`useSWRSubscription`** returns only `data` and `error`, with no loading state. A forced error shows until the next message, because each message clears the error. There's no fetcher, so the hold does nothing for these keys.
+- **`useSWRSubscription`** returns only `data` and `error`, with no loading state. Each message writes to the `$sub$` key and clears the error. With the guard, those writes keep the forced error, and nothing removes the parked entry because there's no fetcher to revalidate, so the forced error holds until restore. Restore shows the latest message, or the latest error. Tests confirmed both.
 - **`keepPreviousData`**: forced loading shows `isLoading: true`, but `data` stays the previous value. SWR keeps that copy inside the hook, the same as for Delete.
 - **`fallbackData`**: the hook shows the fallback as data in both forced states, and a Suspense hook doesn't throw the forced error (see above).
 - **Forcing doesn't touch the app's error object shape.** The panel writes a plain `Error`. App code that reads custom fields such as `error.status` sees `undefined`.
@@ -118,7 +126,7 @@ The guard has the same kind of dependency. It lives in the `cache.set` wrapper, 
 
 ## Decision
 
-**Force through `createCacheHelper`, hold with a parked `FETCH` entry, restore from a snapshot.**
+**Force through `createCacheHelper`, hold with a parked `FETCH` entry, guard the forced fields in the `set` wrapper, restore from a shadow of the real writes.**
 
 - **Hooks re-render correctly.** Every forced state and every restore re-rendered the mounted hooks, including Suspense, infinite and subscription hooks.
 - **The state holds** until the user restores it or something revalidates the key explicitly.
@@ -132,5 +140,6 @@ Notes for the implementation (#23):
 - **Hide both toggles when `observeCache` has fallen back to polling**, because there's no wrapper to hold the guard.
 - **Restore forced keys before Edit, Delete or Clear all.**
 - **End the forced state cleanly** when something else ends it (see "Ending a forced state"). Check on every write to the key and on the existing 500ms tick. If the parked entry is gone or replaced, settle its promise and drop the marker without touching `FETCH[key]`.
-- **Subscription keys:** offer Trigger error only. Trigger loading means nothing for a hook with no loading state.
+- **Keep a shadow in the guard** and restore from it: start from the snapshot, copy in each written field that differs from what's stored, and install the guard after the forcing write.
+- **Subscription keys:** offer Trigger error only. Trigger loading means nothing for a hook with no loading state. The forced error holds until restore.
 - **Keys with no mounted hook:** disable both toggles, as Revalidate already is. There's nothing on screen to change.
