@@ -6,7 +6,7 @@ Issue: #22 · Date: 2026-11-27 · SWR 2.5.1, React 19.3
 
 **Decision:** yes. Write the forced state through SWR's own setter (`createCacheHelper` from `swr/_internal`), and hold it by parking a request that never settles in SWR's request table for that key. Restore removes the parked request and writes back what SWR would be showing without the panel: a snapshot from before forcing, updated with any real writes made while forced. While a key is forced, the panel's existing `cache.set` wrapper keeps the forced fields on every write to it, so a late response can't end the state. The toggles are disabled while the key is validating. No user setup is needed, and nothing is fetched on force or restore.
 
-The prototypes are 49 Vitest + React Testing Library tests, first in commit `03bf0bc` on this PR and then with review follow-ups in `8a74ba1`, `3b1057b`, `83a7d50`, `8bee081` and `820b465` (`packages/react/src/spike/trigger-states.test.tsx`), mounting real `useSWR`, `useSWRInfinite` and `useSWRSubscription` hooks. They were removed before merging.
+The prototypes are 52 Vitest + React Testing Library tests, first in commit `03bf0bc` on this PR and then with review follow-ups in `8a74ba1`, `3b1057b`, `83a7d50`, `8bee081`, `820b465` and `6331c32` (`packages/react/src/spike/trigger-states.test.tsx`), mounting real `useSWR`, `useSWRInfinite` and `useSWRSubscription` hooks. They were removed before merging.
 
 ## Why the public API isn't enough
 
@@ -74,7 +74,15 @@ Neither settles the parked promise. Any revalidation that was waiting on it wait
 
 The panel has to notice when something other than restore ends the state, and clean up. The signal is that `FETCH[key]` is no longer the parked entry. A cache write doesn't always come with it. While SWR is paused, `mutate(key)` deletes the entry and then the revalidation returns early without writing, and a test confirmed no write happened. Polling stayed stopped after unpausing until the promise was settled.
 
-So the panel checks on two triggers: every write to a forced key (from its cache listener), and the 500ms tick it already runs for hook counts. When the parked entry is gone or replaced, it settles the parked promise and drops the "forced" marker. It doesn't touch the entry SWR put there.
+So the panel checks on two triggers: every write to a forced key (from its cache listener), and the 500ms tick it already runs for hook counts. When the parked entry is gone or replaced, it settles the parked promise, removes the guard and drops the "forced" marker. It doesn't touch the `FETCH` entry SWR put there.
+
+It also has to fix what's on screen. A paused `mutate(key)` writes nothing, so the forced fields stay in the cache and the hook keeps showing forced loading until something revalidates. A test reproduced it. So cleanup writes the shadow back, in one of three ways:
+
+- **The key is gone from the cache** (`unload()` cleared it): write nothing, so the key stays removed.
+- **A newer request is in `FETCH`** (an unpaused revalidation took over): write only the shadow's `data` and `error`. The newer request owns `isLoading` and `isValidating`, and its own final write replaces the rest.
+- **Nothing is in `FETCH`** (the paused case): write all four shadow fields.
+
+Tests confirmed all three. After a paused `mutate`, the hook went from forced loading back to its data. With a newer request in flight, it showed validating with the shadow's data, and when that request rejected, its error with the shadow's data, as SWR would show without the panel.
 
 Writes the panel didn't make can't end the state, because the guard keeps the forced fields. That includes the app's own `mutate(key, data, false)`, which a test confirmed: the key stays forced until the user restores it or revalidates.
 
@@ -93,7 +101,9 @@ With no writes while forced, the shadow is just the snapshot, and the hook rende
 
 With writes, restore shows the latest of them. Tests confirmed that the app's own `mutate(key, data, false)` made while forced shows after restore, as does a late rejection from an overlapping request. A subscription comes back with its latest message, or its latest error.
 
-The comparison has one blind spot. A write that sets a field to the value it already has while forced looks like no change. A test reproduced the case that matters: force loading on a key that already has an error, and while it's forced the app writes new data, which also clears the error. Forced loading already has `error: undefined`, so the shadow keeps the old error, and restore shows the old error with the new data. It needs an existing error and an app write during forcing, so it's documented rather than worked around. Because forcing waits for `isValidating` to be false, the snapshot never describes a request that's gone.
+The comparison has one blind spot. A write that sets a field to the value it already has while forced looks like no change. A test reproduced the case that matters: force loading on a key that already has an error, and while it's forced the app writes new data, which also clears the error. Forced loading already has `error: undefined`, so the shadow keeps the old error, and restore shows the old error with the new data. It can't be fixed in the guard. SWR only ever hands `cache.set` the merged entry, so the bare update isn't available anywhere the panel can reach. It needs an existing error and an app write during forcing, so it's an accepted limit, stated in the spec too.
+
+Because forcing waits for `isValidating` to be false, the snapshot never describes a request that's gone.
 
 ## Other hooks and options
 
@@ -139,7 +149,7 @@ Notes for the implementation (#23):
 - **Guard the forced fields in `observeCache`'s `set` wrapper** while the key's `FETCH` entry is the parked one. Merge the forced `data`, `error`, `isLoading` and `isValidating` over writes to the key, and let other fields through.
 - **Hide both toggles when `observeCache` has fallen back to polling**, because there's no wrapper to hold the guard.
 - **Restore forced keys before Edit, Delete or Clear all.**
-- **End the forced state cleanly** when something else ends it (see "Ending a forced state"). Check on every write to the key and on the existing 500ms tick. If the parked entry is gone or replaced, settle its promise and drop the marker without touching `FETCH[key]`.
+- **End the forced state cleanly** when something else ends it (see "Ending a forced state"). Check on every write to the key and on the existing 500ms tick. If the parked entry is gone or replaced, settle its promise, remove the guard and drop the marker without touching `FETCH[key]`. Then write the shadow back: nothing if the key is gone, only `data` and `error` if a newer request is in `FETCH`, all four fields otherwise.
 - **Keep a shadow in the guard** and restore from it: start from the snapshot, copy in each written field that differs from what's stored, and install the guard after the forcing write.
 - **Subscription keys:** offer Trigger error only. Trigger loading means nothing for a hook with no loading state. The forced error holds until restore.
 - **Keys with no mounted hook:** disable both toggles, as Revalidate already is. There's nothing on screen to change.
