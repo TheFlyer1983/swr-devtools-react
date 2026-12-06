@@ -897,6 +897,20 @@ describe('<SWRDevtoolsPanel />', () => {
         expect(screen.getByText('user: v1')).toBeInTheDocument();
       });
 
+      it('restores a forced key before editing, and edits its real data', async () => {
+        await renderStatus();
+        await act(async () => toggles().getByRole('button', { name: 'Trigger error' }).click());
+
+        await act(async () => detail().getByRole('button', { name: 'Edit' }).click());
+
+        expect(detail().getByRole('textbox', { name: 'Data as JSON' })).toHaveValue('"v1"');
+        expect(screen.getByText('user: v1')).toBeInTheDocument();
+        expect(toggles().getByRole('button', { name: 'Trigger error' })).toHaveAttribute(
+          'aria-pressed',
+          'false'
+        );
+      });
+
       it('disables both toggles for keys with no mounted hook, and says why', () => {
         renderCache([['/api/old', { data: 'stale' }]]);
         select('/api/old');

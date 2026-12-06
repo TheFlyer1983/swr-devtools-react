@@ -293,6 +293,39 @@ describe('when something else ends the forced state', () => {
     expect(requests(cache)[KEY]).toBe(newer);
   });
 
+  it('keeps the flags of a request that started before replacing the parked one', async () => {
+    const cache = swrCache();
+    forceState(cache, KEY, 'error');
+
+    // An onErrorRetry calling revalidate({ dedupe: false }): the start write
+    // lands while the parked request is still there, then the request replaces it.
+    cache.set(KEY, { ...cache.get(KEY), isValidating: true, isLoading: true });
+    expect(cache.get(KEY)?.isValidating).toBe(false);
+    requests(cache)[KEY] = [new Promise(() => {}), Number.MAX_SAFE_INTEGER];
+    await flush();
+
+    expect(fields(cache.get(KEY))).toEqual({
+      data: 'Ada',
+      error: undefined,
+      isLoading: true,
+      isValidating: true
+    });
+  });
+
+  it("doesn't bring back overridden flags once a later write went through", async () => {
+    const cache = swrCache();
+    forceState(cache, KEY, 'loading');
+
+    // A late rejection while forced, then mutate(key) starting a new request.
+    cache.set(KEY, { ...cache.get(KEY), isValidating: false, isLoading: false });
+    delete requests(cache)[KEY];
+    cache.set(KEY, { ...cache.get(KEY), isValidating: true });
+    requests(cache)[KEY] = [new Promise(() => {}), Number.MAX_SAFE_INTEGER];
+    await flush();
+
+    expect(cache.get(KEY)?.isValidating).toBe(true);
+  });
+
   it('writes nothing back when the key was deleted', async () => {
     const cache = swrCache();
     forceState(cache, KEY, 'loading');

@@ -19,6 +19,12 @@ interface Forced {
   settle: () => void;
   /** What the entry would be without the panel. */
   shadow: Fields;
+  /**
+   * The flags the latest write wanted, if the guard overrode them. A request
+   * that starts before replacing the parked one (e.g. an `onErrorRetry` with
+   * `dedupe: false`) writes its flags while the guard is still on.
+   */
+  overriddenFlags: Pick<Fields, 'isLoading' | 'isValidating'> | undefined;
   values: Fields;
   /** Set when the key is deleted: cleanup then writes nothing back. */
   gone: boolean;
@@ -102,6 +108,7 @@ export function forceState(
     parked: [promise, getTimestamp()],
     settle: () => resolve?.(undefined),
     shadow: pick(current),
+    overriddenFlags: undefined,
     values: forcedValues(state),
     gone: false,
     observer
@@ -128,7 +135,11 @@ export function forceState(
       }
       // Once SWR removes or replaces the parked request, its writes go
       // through untouched, and the next check ends the forced state.
-      if (requests[key] !== record.parked) return value;
+      if (requests[key] !== record.parked) {
+        record.overriddenFlags = undefined;
+        return value;
+      }
+      record.overriddenFlags = { isLoading: value.isLoading, isValidating: value.isValidating };
       return { ...value, ...record.values };
     },
     delete() {
@@ -195,7 +206,10 @@ function finish(cache: Cache, record: Forced): void {
     const { shadow } = record;
     if (requests?.[key] !== undefined) {
       // A newer request owns the flags, and its own final write sets the rest.
-      set({ data: shadow.data, error: shadow.error });
+      // If the guard overrode the flags it started with, put those back. The
+      // shadow can't be used: under forced loading, a start write's flags
+      // equal the forced ones, so the shadow never saw them.
+      set({ data: shadow.data, error: shadow.error, ...record.overriddenFlags });
     } else {
       // Every field explicitly: the setter merges, so one left out would keep
       // its forced value.

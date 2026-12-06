@@ -83,6 +83,19 @@ export function KeyDetail({
     setEditing(null);
   };
 
+  const startEditing = (data: unknown) => {
+    const current = toEditableData(data);
+    if (current.editable) setEditing({ text: current.text, exact: current.exact });
+  };
+
+  // A forced key's data is cleared, so Edit restores it first and opens the
+  // editor once the entry shows the restored data.
+  const [editAfterRestore, setEditAfterRestore] = useState(false);
+  if (editAfterRestore && !entry.forced) {
+    setEditAfterRestore(false);
+    startEditing(entry.data);
+  }
+
   return (
     <section className="detail" aria-label="Key details">
       <header className="detail-header">
@@ -134,8 +147,12 @@ export function KeyDetail({
             buttonRef={editRef}
             reason={editable.editable ? undefined : editable.reason}
             onClick={() => {
-              const current = toEditableData(entry.data);
-              if (current.editable) setEditing({ text: current.text, exact: current.exact });
+              if (entry.forced) {
+                actions.restore(entry.key);
+                setEditAfterRestore(true);
+              } else {
+                startEditing(entry.data);
+              }
             }}
           >
             Edit
