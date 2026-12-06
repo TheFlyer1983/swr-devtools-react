@@ -23,7 +23,9 @@ The state holds until you end it. Switching tabs, going back online, `refreshInt
 
 ## Restoring
 
-Press **Restore**, or the active toggle again, to put the key back. Pressing the other toggle switches state. The key goes back to what SWR would be showing without the panel: its data and error from before, updated with anything written while it was forced, such as a subscription message or your app's own `mutate(key, data, false)`. Nothing is fetched.
+Press **Restore**, or the active toggle again, to put the key back. Pressing the other toggle switches state. The key goes back to its data and error from before, updated with anything written while it was forced, such as a subscription message or your app's own `mutate(key, data, false)`.
+
+Nothing is fetched. Revalidations that were held off while the key was forced, such as on focus, don't run afterwards either, so the key can show older data until its next fetch. Press **Revalidate** to fetch it straight away.
 
 These also end a forced state, as they would end any request:
 
@@ -34,7 +36,7 @@ These also end a forced state, as they would end any request:
 ## When the toggles are unavailable
 
 - **While a request is in flight.** The toggles are disabled until the key stops validating, so restoring never brings back a request that's gone.
-- **For keys marked Unused.** With no mounted hook, there's nothing on screen to change.
+- **For keys marked Unused.** With no mounted hook, there's nothing on screen to change. If a forced key's hooks all unmount, **Restore** stays available.
 - **Subscription keys** only get Trigger error, because `useSWRSubscription` hooks have no loading state. The forced error holds through new messages until you restore it, and restoring shows the latest one.
 - **In polling mode**, the toggles are hidden. The panel holds a forced state by watching every write to the cache, which it can't do when the header shows `(poll)`.
 

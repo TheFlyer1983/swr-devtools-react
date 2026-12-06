@@ -26,6 +26,8 @@ interface Forced {
    */
   overriddenFlags: Pick<Fields, 'isLoading' | 'isValidating'> | undefined;
   values: Fields;
+  /** Set during the panel's own switching write, which the guard lets through. */
+  switching: boolean;
   /** Set when the key is deleted: cleanup then writes nothing back. */
   gone: boolean;
   /** Keeps the cache patched, so the guard holds, and checks after writes. */
@@ -66,11 +68,12 @@ export function getForcedState(cache: Cache, key: string): ForcedState | undefin
  * Puts `key` into a loading or error state, so the app's own loading or error
  * UI renders, and returns a function that puts it back. Returns `undefined`
  * when it can't: SWR's state isn't the expected shape, the cache can't be
- * patched, or the key has a request in flight.
+ * patched, or the key is validating.
  *
  * Calling it again for a forced key returns the same restore. Forcing the
- * other state restores first. See docs/spikes/trigger-states.md for how the
- * state is held and restored.
+ * other state switches in place, keeping the same restore, so it can't be
+ * refused. See docs/spikes/trigger-states.md for how the state is held and
+ * restored.
  */
 export function forceState(
   cache: Cache,
@@ -80,10 +83,14 @@ export function forceState(
   const requests = readRequests(cache);
   if (!requests) return undefined;
 
+  // Ends a forced state something else ended but the checks haven't caught.
+  checkForcedStates(cache);
   let forced = forcedKeys.get(cache);
   const existing = forced?.get(key);
-  if (existing?.state === state) return () => finishIfCurrent(cache, existing);
-  if (existing) finish(cache, existing);
+  if (existing) {
+    if (existing.state !== state) switchState(cache, existing, state);
+    return () => finishIfCurrent(cache, existing);
+  }
 
   const current = cache.get(key);
   // A snapshot taken mid-request would describe a request that no longer
@@ -110,6 +117,7 @@ export function forceState(
     shadow: pick(current),
     overriddenFlags: undefined,
     values: forcedValues(state),
+    switching: false,
     gone: false,
     observer
   };
@@ -125,7 +133,7 @@ export function forceState(
   // Installed after the forcing write, so that write doesn't reach the shadow.
   setWriteGuard(cache, key, {
     set(value) {
-      if (record.gone) return value;
+      if (record.gone || record.switching) return value;
       // SWR's setter hands over the update merged into the stored (forced)
       // entry, so the fields that differ are the ones the write changed. A
       // field set to its forced value is missed: an accepted limit.
@@ -148,6 +156,18 @@ export function forceState(
   });
 
   return () => finishIfCurrent(cache, record);
+}
+
+/** Writes the other forced state, keeping the parked request and the shadow. */
+function switchState(cache: Cache, record: Forced, state: ForcedState): void {
+  record.state = state;
+  record.values = forcedValues(state);
+  record.switching = true;
+  try {
+    createCacheHelper(cache, record.key)[1](record.values);
+  } finally {
+    record.switching = false;
+  }
 }
 
 /** Restores `key` if it's forced. */

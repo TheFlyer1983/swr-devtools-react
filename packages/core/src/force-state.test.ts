@@ -123,6 +123,27 @@ describe('forceState', () => {
     expect(fields(cache.get(KEY))).toEqual(fields({ data: 'Ada' }));
   });
 
+  it('switches in place even when a write while forced set isValidating', () => {
+    const cache = swrCache();
+    forceState(cache, KEY, 'error');
+    const parked = requests(cache)[KEY];
+    cache.set(KEY, { ...cache.get(KEY), isValidating: true });
+
+    expect(forceState(cache, KEY, 'loading')).toBeDefined();
+
+    expect(getForcedState(cache, KEY)).toBe('loading');
+    expect(requests(cache)[KEY]).toBe(parked);
+    expect(fields(cache.get(KEY))).toEqual({
+      data: undefined,
+      error: undefined,
+      isLoading: true,
+      isValidating: true
+    });
+    // The switching write doesn't reach the shadow.
+    restoreState(cache, KEY);
+    expect(fields(cache.get(KEY))).toEqual(fields({ data: 'Ada', isValidating: true }));
+  });
+
   it('refuses a key with a request in flight', () => {
     const cache = swrCache([[KEY, { data: 'Ada', isValidating: true }]]);
 

@@ -969,6 +969,37 @@ describe('<SWRDevtoolsPanel />', () => {
         expect(detail().queryByRole('group', { name: 'Trigger states' })).not.toBeInTheDocument();
       });
 
+      it('disables the toggles but keeps Restore when a forced key’s hooks unmount', async () => {
+        function Toggle() {
+          const [shown, setShown] = useState(true);
+          return (
+            <>
+              <button onClick={() => setShown(false)}>unmount</button>
+              {shown && <Status fetcher={() => Promise.resolve('Ada')} />}
+            </>
+          );
+        }
+        const cache: Cache = new Map();
+        render(
+          <Wrapper cache={cache}>
+            <Toggle />
+            <SWRDevtoolsPanel />
+          </Wrapper>
+        );
+        expect(await screen.findByText('user: Ada')).toBeInTheDocument();
+        select('/api/user');
+        await act(async () => toggles().getByRole('button', { name: 'Trigger error' }).click());
+
+        act(() => screen.getByRole('button', { name: 'unmount' }).click());
+        await waitFor(() => expect(detail().getByText(/^None mounted/)).toBeInTheDocument());
+
+        const error = toggles().getByRole('button', { name: 'Trigger error' });
+        expect(error).toHaveAttribute('aria-disabled', 'true');
+        expect(error).toHaveAccessibleDescription(/nothing on screen/);
+        await act(async () => toggles().getByRole('button', { name: 'Restore' }).click());
+        expect(cache.get('/api/user')?.data).toBe('Ada');
+      });
+
       it('restores forced keys when the panel unmounts', async () => {
         function Toggle() {
           const [shown, setShown] = useState(true);

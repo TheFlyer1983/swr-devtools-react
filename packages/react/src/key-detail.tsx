@@ -41,12 +41,12 @@ function revalidateUnavailable({ kind, hooks }: CacheEntry): string | undefined 
 }
 
 /**
- * Why a key can't be forced, if it can't. A forced key can always switch
- * state or be restored.
+ * Why the toggles are disabled, if they are. A forced key can always switch
+ * state while a hook uses it, and Restore is always available.
  */
 function forceUnavailable({ hooks, isValidating, forced }: CacheEntry): string | undefined {
-  if (forced) return undefined;
   if (hooks === 0) return 'No mounted hook uses this key, so there’s nothing on screen to change.';
+  if (forced) return undefined;
   // Forcing mid-request would leave restore showing a request that's gone.
   if (isValidating) return 'This key has a request in flight. Try again once it finishes.';
   return undefined;
