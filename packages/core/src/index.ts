@@ -4,6 +4,15 @@ export { createCacheReader } from './cache-reader.ts';
 export type { CacheEntry, CacheReader } from './cache-reader.ts';
 export { createCacheStore } from './cache-store.ts';
 export type { CacheStore } from './cache-store.ts';
+export {
+  canForceState,
+  checkForcedStates,
+  forceState,
+  getForcedState,
+  restoreForcedStates,
+  restoreState
+} from './force-state.ts';
+export type { ForcedState } from './force-state.ts';
 export { formatKey } from './format-key.ts';
 export { readHookCounts } from './hook-counts.ts';
 export { observeCache } from './observe-cache.ts';

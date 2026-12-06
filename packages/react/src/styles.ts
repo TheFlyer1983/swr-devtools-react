@@ -546,6 +546,18 @@ textarea:focus-visible {
   margin-top: var(--swr-dt-space-3);
 }
 
+/* Trigger loading / Trigger error while that state is forced. */
+.detail-actions button[aria-pressed='true'] {
+  color: var(--swr-dt-color-accent);
+  border-color: var(--swr-dt-color-accent);
+}
+
+.detail-forced {
+  margin: var(--swr-dt-space-1) 0 0;
+  font-size: var(--swr-dt-font-size-sm);
+  color: var(--swr-dt-color-muted);
+}
+
 .detail-heading {
   margin: var(--swr-dt-space-4) 0 var(--swr-dt-space-1);
   font-size: var(--swr-dt-font-size-sm);

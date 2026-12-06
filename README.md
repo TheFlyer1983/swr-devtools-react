@@ -16,6 +16,7 @@ The full docs, with a live demo, are at [swr-devtools-react.theflyer1983.dev](ht
 - Search keys by text, and sort by key, status or last updated.
 - A detail view with the full key, any error, and the data as a collapsible JSON tree.
 - Revalidate, edit or delete a key, or clear the whole cache.
+- Trigger a loading or error state on a key, to check your app's loading and error UI, then restore it.
 - Renders inside a Shadow DOM, so your app's CSS can't break it and its CSS can't leak into your app.
 - Light and dark themes. It follows the system setting until you pick one in the panel.
 - Renders nothing in production builds, and its code is left out of the browser bundle.
@@ -241,6 +242,7 @@ Either way, the browser gets the same production bundle. Installing the package 
 - **Hook counts read SWR internals.** SWR has no public way to count the hooks using a key, so the panel reads SWR's internal list of them. If a future SWR release changes that list, the panel stops showing counts rather than showing wrong ones. Unmounting a hook doesn't write to the cache, so the panel checks for unmounts every 500 ms.
 - **Polling mode.** If the cache object can't be changed, for example because it's frozen, the panel checks it every 250 ms instead of seeing each write. The header shows `(poll)` instead of `(patch)`. States that last less than a check, such as a very fast request, can be missed.
 - **Data that isn't JSON** can't be edited if it has circular references or BigInts. Dates, Maps and similar values can be edited, but applying the edit saves them as plain JSON.
+- **Forced states read SWR internals.** Trigger loading and Trigger error hold the state with an entry in SWR's internal request table. If a future SWR release changes it, the toggles are hidden rather than forcing a state they can't hold. A hook with `fallbackData` shows the fallback as its data in both states, and with Suspense it doesn't throw the forced error. A hook using `keepPreviousData` keeps showing its previous data while loading is forced. If your app writes a value to a forced key that matches the forced one, for example clearing an old error while loading is forced, restore misses that write and brings the old value back.
 
 ## Roadmap
 

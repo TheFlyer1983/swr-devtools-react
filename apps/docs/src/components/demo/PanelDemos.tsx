@@ -41,6 +41,20 @@ export function EditingDemo() {
   );
 }
 
+/** Rows that show their own status and data, so forced states are visible in the app. */
+export function TriggerStatesDemo() {
+  return (
+    <DemoFrame>
+      <Request<User> label="'/api/users/2'" swrKey="/api/users/2" revalidateButton={false}>
+        {(user) => user.name}
+      </Request>
+      <Request<Todo> label="'/api/todos/1'" swrKey="/api/todos/1" revalidateButton={false}>
+        {(todo) => todo.title}
+      </Request>
+    </DemoFrame>
+  );
+}
+
 /** Data the app renders, so revalidating and deleting from the panel are visible. */
 export function RevalidatingDemo() {
   return (

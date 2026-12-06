@@ -1,0 +1,41 @@
+---
+title: Triggering loading and error states
+description: Put an SWR key into a loading or error state from the devtools panel, to check your app's loading and error UI.
+---
+
+import { TriggerStatesDemo } from '../../../components/demo/PanelDemos.tsx';
+
+Select a key to get its **Trigger loading** and **Trigger error** toggles. They put the key into that state, so your app renders its own loading or error UI, without changing your fetcher or slowing your API down.
+
+Try them in the demo below. The rows show the status and data their hooks return.
+
+<TriggerStatesDemo client:only="react" />
+
+## Forcing a state
+
+**Trigger loading** clears the key's data and error, and sets `isLoading` and `isValidating`. **Trigger error** sets the key's error to a plain `Error` and clears its data. A hook using Suspense shows its fallback for loading, and throws to its error boundary for an error.
+
+Error clears the data because that's the state error UIs are written for: a Suspense hook only throws when there's no data, and apps that check `data` before `error` would otherwise never show their error. The error is a plain `Error` with the message "Error triggered from SWR Devtools", so code that reads fields such as `error.status` sees `undefined`.
+
+Nothing is fetched, and `onError`, `onErrorRetry` and `onLoadingSlow` don't fire.
+
+The state holds until you end it. Switching tabs, going back online, `refreshInterval` polling and new hooks mounting don't refetch the key while it's forced. A response from a request that was already running doesn't end it either.
+
+## Restoring
+
+Press **Restore**, or the active toggle again, to put the key back. Pressing the other toggle switches state. The key goes back to what SWR would be showing without the panel: its data and error from before, updated with anything written while it was forced, such as a subscription message or your app's own `mutate(key, data, false)`. Nothing is fetched.
+
+These also end a forced state, as they would end any request:
+
+- **Revalidate**, or your app calling `mutate(key)`, which refetches the key.
+- **Edit**, **Delete** and **Clear all**. The panel restores the key first, then runs the action.
+- Closing the devtools for good, by unmounting `<SWRDevtools />`. Closing the panel with its button keeps the state.
+
+## When the toggles are unavailable
+
+- **While a request is in flight.** The toggles are disabled until the key stops validating, so restoring never brings back a request that's gone.
+- **For keys marked Unused.** With no mounted hook, there's nothing on screen to change.
+- **Subscription keys** only get Trigger error, because `useSWRSubscription` hooks have no loading state. The forced error holds through new messages until you restore it, and restoring shows the latest one.
+- **In polling mode**, the toggles are hidden. The panel holds a forced state by watching every write to the cache, which it can't do when the header shows `(poll)`.
+
+See [Known limits](/known-limits/) for `fallbackData`, `keepPreviousData` and other cases the panel can't change.
