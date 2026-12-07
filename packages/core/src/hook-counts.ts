@@ -30,7 +30,7 @@ export function readHookCounts(cache: Cache): Map<string, number> | undefined {
  * SWR's registry is `Object.create(null)`. A Map or other container would
  * enumerate as empty and mark every key unused, so it doesn't count.
  */
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null) return false;
   const prototype: unknown = Object.getPrototypeOf(value);
   return prototype === null || prototype === Object.prototype;

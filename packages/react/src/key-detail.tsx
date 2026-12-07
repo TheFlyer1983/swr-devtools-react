@@ -2,7 +2,8 @@ import {
   parseEditedData,
   toEditableData,
   type CacheActions,
-  type CacheEntry
+  type CacheEntry,
+  type ForcedState
 } from '@swr-devtools-react/core';
 import {
   useEffect,
@@ -20,6 +21,8 @@ import { KIND_NAMES, StatusBadge, UNUSED_NOTE } from './key-list.tsx';
 export interface KeyDetailProps {
   entry: CacheEntry;
   actions: CacheActions;
+  /** Shows the Trigger loading and Trigger error toggles. */
+  canForce?: boolean;
   onClose: () => void;
 }
 
@@ -37,8 +40,30 @@ function revalidateUnavailable({ kind, hooks }: CacheEntry): string | undefined 
   return undefined;
 }
 
+/**
+ * Why the toggles are disabled, if they are. A forced key can always switch
+ * state while a hook uses it, and Restore is always available.
+ */
+function forceUnavailable({ hooks, isValidating, forced }: CacheEntry): string | undefined {
+  if (hooks === 0) return 'No mounted hook uses this key, so there’s nothing on screen to change.';
+  if (forced) return undefined;
+  // Forcing mid-request would leave restore showing a request that's gone.
+  if (isValidating) return 'This key has a request in flight. Try again once it finishes.';
+  return undefined;
+}
+
+const FORCED_NOTES: Record<ForcedState, string> = {
+  loading: 'Loading forced from the panel. Hooks show their loading state until you restore it.',
+  error: 'Error forced from the panel. Hooks show their error state until you restore it.'
+};
+
 /** One key in full: its key, status, error (if any) and data, with actions. */
-export function KeyDetail({ entry, actions, onClose }: KeyDetailProps): ReactElement {
+export function KeyDetail({
+  entry,
+  actions,
+  canForce = false,
+  onClose
+}: KeyDetailProps): ReactElement {
   // Only for Edit's disabled reason. Edit reads the data again when clicked,
   // since an app can change its data in place and keep the same object.
   const editable = useMemo(() => toEditableData(entry.data), [entry.data]);
@@ -57,6 +82,19 @@ export function KeyDetail({ entry, actions, onClose }: KeyDetailProps): ReactEle
     hasEdited.current = true;
     setEditing(null);
   };
+
+  const startEditing = (data: unknown) => {
+    const current = toEditableData(data);
+    if (current.editable) setEditing({ text: current.text, exact: current.exact });
+  };
+
+  // A forced key's data is cleared, so Edit restores it first and opens the
+  // editor once the entry shows the restored data.
+  const [editAfterRestore, setEditAfterRestore] = useState(false);
+  if (editAfterRestore && !entry.forced) {
+    setEditAfterRestore(false);
+    startEditing(entry.data);
+  }
 
   return (
     <section className="detail" aria-label="Key details">
@@ -109,14 +147,19 @@ export function KeyDetail({ entry, actions, onClose }: KeyDetailProps): ReactEle
             buttonRef={editRef}
             reason={editable.editable ? undefined : editable.reason}
             onClick={() => {
-              const current = toEditableData(entry.data);
-              if (current.editable) setEditing({ text: current.text, exact: current.exact });
+              if (entry.forced) {
+                actions.restore(entry.key);
+                setEditAfterRestore(true);
+              } else {
+                startEditing(entry.data);
+              }
             }}
           >
             Edit
           </ActionButton>
         )}
       </div>
+      {canForce && <ForceToggles entry={entry} actions={actions} />}
       {entry.error !== undefined && (
         <>
           <h3 className="detail-heading">Error</h3>
@@ -142,6 +185,49 @@ export function KeyDetail({ entry, actions, onClose }: KeyDetailProps): ReactEle
 }
 
 /**
+ * Trigger loading and Trigger error, as toggles: pressing the active one
+ * restores the key, and pressing the other switches state. Subscription
+ * hooks have no loading state, so they only get Trigger error.
+ */
+function ForceToggles({
+  entry,
+  actions
+}: {
+  entry: CacheEntry;
+  actions: CacheActions;
+}): ReactElement {
+  const reason = forceUnavailable(entry);
+  const states: ForcedState[] = entry.kind === 'subscription' ? ['error'] : ['loading', 'error'];
+  const toggle = (state: ForcedState) => {
+    if (entry.forced === state) actions.restore(entry.key);
+    else actions.force(entry.key, state);
+  };
+
+  return (
+    <>
+      <div className="detail-actions" role="group" aria-label="Trigger states">
+        {states.map((state) => (
+          <ActionButton
+            key={state}
+            reason={reason}
+            pressed={entry.forced === state}
+            onClick={() => toggle(state)}
+          >
+            {state === 'loading' ? 'Trigger loading' : 'Trigger error'}
+          </ActionButton>
+        ))}
+        {entry.forced && (
+          <button type="button" onClick={() => actions.restore(entry.key)}>
+            Restore
+          </button>
+        )}
+      </div>
+      {entry.forced && <p className="detail-forced">{FORCED_NOTES[entry.forced]}</p>}
+    </>
+  );
+}
+
+/**
  * An action button, or, with a reason, a disabled one that says why. It uses
  * `aria-disabled` rather than `disabled`, so it stays focusable and shows its
  * tooltip: disabled buttons don't get hover or focus in every browser.
@@ -149,12 +235,15 @@ export function KeyDetail({ entry, actions, onClose }: KeyDetailProps): ReactEle
 function ActionButton({
   buttonRef,
   reason,
+  pressed,
   onClick,
   children
 }: {
   /** Not `ref`, which React 18 doesn't pass to function components. */
   buttonRef?: Ref<HTMLButtonElement>;
   reason: string | undefined;
+  /** Makes it a toggle button. */
+  pressed?: boolean;
   onClick: () => void;
   children: ReactNode;
 }): ReactElement {
@@ -162,6 +251,7 @@ function ActionButton({
     <button
       ref={buttonRef}
       type="button"
+      aria-pressed={pressed}
       aria-disabled={reason !== undefined || undefined}
       title={reason}
       onClick={reason === undefined ? onClick : undefined}

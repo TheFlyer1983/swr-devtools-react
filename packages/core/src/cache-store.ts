@@ -1,5 +1,6 @@
 import type { Cache } from 'swr';
 import { createCacheReader, type CacheEntry } from './cache-reader.ts';
+import { checkForcedStates, restoreForcedStates } from './force-state.ts';
 import { readHookCounts } from './hook-counts.ts';
 import { observeCache, type CacheObserverMode } from './observe-cache.ts';
 
@@ -10,7 +11,10 @@ import { observeCache, type CacheObserverMode } from './observe-cache.ts';
 export interface CacheStore {
   // Properties, not methods, so they can be passed to useSyncExternalStore
   // without binding.
-  /** Starts observing the cache. Returns a function that stops. */
+  /**
+   * Starts observing the cache. Returns a function that stops, and restores
+   * any keys the panel forced.
+   */
   subscribe: (onChange: () => void) => () => void;
   /** The current entries. The same array until the cache changes. */
   getSnapshot: () => CacheEntry[];
@@ -46,12 +50,16 @@ export function createCacheStore(cache: Cache): CacheStore {
       entries = reader.read(cache);
 
       const timer = setInterval(() => {
+        // A paused mutate(key) can end a forced state without writing.
+        checkForcedStates(cache);
         if (hookCountsChanged(entries, readHookCounts(cache))) refresh();
       }, HOOK_CHECK_INTERVAL);
 
       return () => {
         clearInterval(timer);
         observer.unsubscribe();
+        // Without the panel, nothing would be left to restore them.
+        restoreForcedStates(cache);
       };
     },
     getSnapshot: () => entries,

@@ -113,6 +113,7 @@ import { SWRDevtools } from 'swr-devtools-react';
 - **Delete** a key from the cache; mounted hooks are notified. `cache.delete` alone doesn't notify them (see the cache-observation spike). Known limit: a hook using `keepPreviousData` keeps showing its last data until it next fetches, because SWR keeps that copy inside the hook and has no per-key way to drop it.
 - **Clear all**, behind a confirmation. On SWR 2.5+ it uses SWR's `unload()`, which also cancels in-flight requests and drops `keepPreviousData` copies. Older SWR removes keys one by one, with the same `keepPreviousData` limit as Delete.
 - **Edit data**: edit the JSON and apply it with `mutate(key, data, { revalidate: false })`. Invalid JSON is rejected with a clear message.
+- **Trigger loading / Trigger error** (v0.3, #23): force the key into that state until restored, as decided in §4.
 
 **Done when:** each action visibly affects the playground UI as expected.
 
@@ -138,7 +139,7 @@ Milestones are releases we've committed to. Ideas that aren't committed stay in 
 
 - TanStack Devtools plugin (#20, `packages/tanstack`)
 - Multiple SWR caches (#25)
-- Trigger loading / trigger error states (#23). The #22 spike confirmed hooks re-render correctly, including Suspense, infinite and subscription hooks (see §4).
+- Trigger loading / trigger error states (#23). The #22 spike confirmed hooks re-render correctly, including Suspense, infinite and subscription hooks (see §4). Toggles in the key's details, with Restore. Disabled while the key is validating and for keys with no mounted hook; subscription keys get Trigger error only; hidden in polling mode or when SWR's request table isn't the expected shape. Edit, Delete and Clear all restore the key first, and unmounting the devtools restores every forced key.
 
 **Backlog**
 

@@ -21,14 +21,39 @@ export interface ObserveCacheOptions {
 
 const DEFAULT_POLL_INTERVAL = 250;
 
+/**
+ * Sees every write to one key before it reaches the cache. Used to hold a
+ * forced state (see force-state.ts).
+ */
+export interface WriteGuard {
+  /** Returns the state to store instead of `value`. */
+  set(value: State): State;
+  /** Called after the key is deleted. */
+  delete(): void;
+}
+
 /** One patch per cache object, shared by every listener on it. */
 interface Patch {
   listeners: Set<() => void>;
+  guards: Map<string, WriteGuard>;
   scheduled: boolean;
   restore(): void;
 }
 
 const patches = new WeakMap<Cache, Patch>();
+
+/**
+ * Sets or removes the guard for `key`. Returns false when the cache isn't
+ * patched, so there's nothing to hold the guard. Callers keep an observer
+ * subscribed while their guard is set, so the patch stays installed.
+ */
+export function setWriteGuard(cache: Cache, key: string, guard: WriteGuard | undefined): boolean {
+  const patch = patches.get(cache);
+  if (!patch) return false;
+  if (guard) patch.guards.set(key, guard);
+  else patch.guards.delete(key);
+  return true;
+}
 
 /**
  * Calls `listener` after the SWR cache changes: a key added, changed or
@@ -75,6 +100,7 @@ function installPatch(cache: Cache): Patch | undefined {
 
   const patch: Patch = {
     listeners: new Set(),
+    guards: new Map(),
     scheduled: false,
     restore() {
       restoreMethod(cache, 'set', ownSet);
@@ -96,12 +122,14 @@ function installPatch(cache: Cache): Patch | undefined {
   // observing never changes how the cache behaves.
   try {
     cache.set = (key: string, value: State): unknown => {
-      const result: unknown = originalSet(key, value);
+      const guard = patch.guards.get(key);
+      const result: unknown = originalSet(key, guard ? guard.set(value) : value);
       notify();
       return result;
     };
     cache.delete = (key: string): unknown => {
       const result: unknown = originalDelete(key);
+      patch.guards.get(key)?.delete();
       notify();
       return result;
     };

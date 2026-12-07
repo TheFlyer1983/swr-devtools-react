@@ -1,6 +1,6 @@
 import type { Cache, State } from 'swr';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { observeCache } from './observe-cache.ts';
+import { observeCache, setWriteGuard } from './observe-cache.ts';
 
 /** Notifications are batched to the end of the current task's microtasks. */
 const flush = () => Promise.resolve();
@@ -162,6 +162,47 @@ describe('observeCache', () => {
     await flush();
 
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  describe('write guards', () => {
+    it('change what a write to their key stores, and hear about deletes', () => {
+      const cache: Cache = new Map();
+      const observer = observeCache(cache, () => {});
+      const deleted = vi.fn<() => void>();
+
+      expect(
+        setWriteGuard(cache, '/api/user', {
+          set: (value) => ({ ...value, data: 'guarded' }),
+          delete: deleted
+        })
+      ).toBe(true);
+      cache.set('/api/user', { data: 1 });
+      cache.set('/api/other', { data: 1 });
+      cache.delete('/api/user');
+
+      expect(cache.get('/api/other')?.data).toBe(1);
+      expect(deleted).toHaveBeenCalledTimes(1);
+      setWriteGuard(cache, '/api/user', undefined);
+      cache.set('/api/user', { data: 2 });
+      expect(cache.get('/api/user')?.data).toBe(2);
+      observer.unsubscribe();
+    });
+
+    it('store the guarded value', () => {
+      const cache: Cache = new Map();
+      const observer = observeCache(cache, () => {});
+      setWriteGuard(cache, '/api/user', { set: () => ({ data: 'guarded' }), delete: () => {} });
+
+      cache.set('/api/user', { data: 1 });
+
+      expect(cache.get('/api/user')?.data).toBe('guarded');
+      observer.unsubscribe();
+    });
+
+    it("can't be set on a cache that isn't patched", () => {
+      const guard = { set: (value: State) => value, delete: () => {} };
+      expect(setWriteGuard(new Map(), '/api/user', guard)).toBe(false);
+    });
   });
 
   describe('when the cache cannot be patched', () => {

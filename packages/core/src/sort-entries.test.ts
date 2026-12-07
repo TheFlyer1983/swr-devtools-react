@@ -14,6 +14,7 @@ function entry(label: string, patch: Partial<CacheEntry> = {}): CacheEntry {
     isValidating: false,
     updatedAt: 0,
     hooks: undefined,
+    forced: undefined,
     ...patch
   };
 }

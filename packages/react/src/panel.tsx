@@ -1,4 +1,5 @@
 import {
+  canForceState,
   createCacheActions,
   createCacheStore,
   filterEntries,
@@ -27,6 +28,12 @@ export interface CacheView {
   entries: CacheEntry[];
   mode: CacheObserverMode;
   actions: CacheActions;
+  /**
+   * Whether keys can be forced into loading or error states. False when
+   * observing has fallen back to polling, since there's no `cache.set`
+   * wrapper to hold the state, or SWR's state isn't the expected shape.
+   */
+  canForce: boolean;
 }
 
 /**
@@ -47,7 +54,8 @@ export function useCacheView(): CacheView {
   const store = useMemo(() => createCacheStore(cache), [cache]);
   const entries = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const actions = useMemo(() => createCacheActions(config), [config]);
-  return { entries, mode: store.getMode(), actions };
+  const mode = store.getMode();
+  return { entries, mode, actions, canForce: mode === 'patch' && canForceState(cache) };
 }
 
 export interface PanelProps {
@@ -77,7 +85,7 @@ export function Panel({
   theme = 'system',
   onThemeChange
 }: PanelProps): ReactElement {
-  const { entries, mode, actions } = view;
+  const { entries, mode, actions, canForce } = view;
   // Sorting by key by default keeps rows still while keys revalidate.
   const [sortBy, setSortBy] = useState<SortBy>('key');
   const [query, setQuery] = useState('');
@@ -174,6 +182,7 @@ export function Panel({
               key={selected.key}
               entry={selected}
               actions={actions}
+              canForce={canForce}
               onClose={() => setSelectedKey(null)}
             />
           )}

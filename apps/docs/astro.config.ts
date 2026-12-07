@@ -38,7 +38,8 @@ export default defineConfig({
             'panel/inspecting-data',
             'panel/search-and-sort',
             'panel/editing',
-            'panel/revalidating-and-deleting'
+            'panel/revalidating-and-deleting',
+            'panel/triggering-states'
           ]
         },
         { label: 'Guides', items: ['production'] },

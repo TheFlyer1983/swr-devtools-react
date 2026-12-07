@@ -1,4 +1,5 @@
 import type { Cache } from 'swr';
+import { getForcedState, type ForcedState } from './force-state.ts';
 import { formatKey } from './format-key.ts';
 import { readHookCounts } from './hook-counts.ts';
 import { getKeyKind, type KeyKind } from './key-kind.ts';
@@ -23,6 +24,8 @@ export interface CacheEntry {
    * cache after its hooks unmount. `undefined` when the count can't be read.
    */
   hooks: number | undefined;
+  /** The state the panel forced the key into, if any. */
+  forced: ForcedState | undefined;
 }
 
 export interface CacheReader {
@@ -75,7 +78,8 @@ export function createCacheReader(): CacheReader {
           isLoading: state.isLoading ?? false,
           isValidating,
           updatedAt,
-          hooks: hookCounts && (hookCounts.get(key) ?? 0)
+          hooks: hookCounts && (hookCounts.get(key) ?? 0),
+          forced: getForcedState(cache, key)
         });
       }
 
