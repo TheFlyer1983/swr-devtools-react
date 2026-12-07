@@ -46,7 +46,48 @@ Closing the SWR tab hides the panel but leaves it running. A key you forced into
 
 ## Production builds
 
-Like `<SWRDevtools />`, the plugin's panel renders nothing when `NODE_ENV` is `production`, and its code is left out of the build. `<TanStackDevtools />` itself has no production check. If it's in the build, the SWR tab is listed but empty. TanStack's Vite plugin, `@tanstack/devtools-vite`, removes TanStack Devtools from every `vite build` unless you set `removeDevtoolsOnBuild: false`.
+Like `<SWRDevtools />`, the plugin's panel renders nothing when `NODE_ENV` is `production`, and its code is left out of the build. You don't need your own check for it.
+
+`<TanStackDevtools />` is different. It has no production check, so if your app imports it, TanStack Devtools ships in the production bundle (about 300 kB before compression) with an empty SWR tab. Keeping it out is up to your app.
+
+### Keeping TanStack Devtools out of production
+
+**Vite.** TanStack's Vite plugin, `@tanstack/devtools-vite`, removes TanStack Devtools from every `vite build`. That's its default, `removeDevtoolsOnBuild: true`, so with the plugin installed there's nothing else to do.
+
+**Next.js and other bundlers.** Import TanStack Devtools behind a `NODE_ENV` check, with the `import()` inside the check. Your bundler replaces `process.env.NODE_ENV` at build time, so a production build drops the import:
+
+```tsx
+'use client';
+
+import { lazy, Suspense } from 'react';
+import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+
+const TanStackDevtools =
+  process.env.NODE_ENV === 'development'
+    ? lazy(() =>
+        import('@tanstack/react-devtools').then((module) => ({
+          default: module.TanStackDevtools
+        }))
+      )
+    : null;
+
+const plugins = [swrDevtoolsPlugin()];
+
+export function Devtools() {
+  if (!TanStackDevtools) return null;
+  return (
+    <Suspense fallback={null}>
+      <TanStackDevtools plugins={plugins} />
+    </Suspense>
+  );
+}
+```
+
+Render `<Devtools />` inside your `<SWRConfig>`. `'use client'` is for the Next.js App Router; other apps can leave it out. Importing `swrDevtoolsPlugin` directly is fine, because its panel is already left out of production builds. As with [Forcing it on](/production/#forcing-it-on-eg-staging), a runtime check or a `lazy()` call outside the check keeps the code in the bundle.
+
+**Next.js Pages Router.** If `@tanstack/react-devtools` is a dev dependency and your server runs with only production dependencies, pages that import it can fail with a 500, as described in [Dev dependency or regular dependency](/production/#dev-dependency-or-regular-dependency). The same fixes apply: add it to `transpilePackages`, or install it as a regular dependency.
+
+### Staging
 
 To keep the panel on for staging, render `<SWRDevtoolsPanel />` from `swr-devtools-react/production` in the plugin instead, behind a build-time flag. [Forcing it on](/production/#forcing-it-on-eg-staging) explains why the flag and the `import()` have to look like this:
 
@@ -75,4 +116,4 @@ export const swrPlugin = ProductionPanel
   : swrDevtoolsPlugin();
 ```
 
-Pass `swrPlugin` to `<TanStackDevtools plugins>`. If you use `@tanstack/devtools-vite`, set `removeDevtoolsOnBuild: false` for the staging build too. Otherwise the plugin removes TanStack Devtools, and there's no SWR tab to show the panel in.
+Pass `swrPlugin` to `<TanStackDevtools plugins>`. TanStack Devtools has to be in the staging build too, or there's no SWR tab to show the panel in. If you use `@tanstack/devtools-vite`, set `removeDevtoolsOnBuild: false` for that build. If you gate TanStack Devtools on `NODE_ENV` as above, gate it on the same flag instead.
