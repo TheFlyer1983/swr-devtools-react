@@ -23,9 +23,11 @@ The state holds until you end it. Switching tabs, going back online, `refreshInt
 
 ## Restoring
 
-Press **Restore**, or the active toggle again, to put the key back. Pressing the other toggle switches state. The key goes back to its data and error from before, updated with anything written while it was forced, such as a subscription message or your app's own `mutate(key, data, false)`.
+Press **Restore**, or the active toggle again, to put the key back. It goes back to its data and error from before, updated with writes made while it was forced, such as a subscription message or your app's own `mutate(key, data, false)`. A write that sets a field to its forced value can be missed, for example clearing an old error while loading is forced, so restore shows the old error. See [Known limits](/known-limits/).
 
-Nothing is fetched. Revalidations that were held off while the key was forced, such as on focus, don't run afterwards either, so the key can show older data until its next fetch. Press **Revalidate** to fetch it straight away.
+Pressing the other toggle switches state instead. The key stays forced, and its earlier data and error only come back when you restore it.
+
+Nothing is fetched. Revalidations that were held off while the key was forced, such as on focus, don't run afterwards either, so the key can show older data until its next fetch. To fetch it straight away, press **Revalidate**. That needs a mounted hook with a fetcher, so it's disabled once the key's hooks have all unmounted, and for Subscription keys.
 
 These also end a forced state, as they would end any request:
 
