@@ -46,7 +46,7 @@ Closing the SWR tab hides the panel but leaves it running. A key you forced into
 
 ## Production builds
 
-Like `<SWRDevtools />`, the plugin's panel renders nothing when `NODE_ENV` is `production`, and its code is left out of the build. The SWR tab is still listed if TanStack Devtools itself is in the build, but it's empty. TanStack Devtools has its own way of staying out of production builds: see its docs.
+Like `<SWRDevtools />`, the plugin's panel renders nothing when `NODE_ENV` is `production`, and its code is left out of the build. `<TanStackDevtools />` itself has no production check. If it's in the build, the SWR tab is listed but empty. TanStack's Vite plugin, `@tanstack/devtools-vite`, removes TanStack Devtools from every `vite build` unless you set `removeDevtoolsOnBuild: false`.
 
 To keep the panel on for staging, render `<SWRDevtoolsPanel />` from `swr-devtools-react/production` in the plugin instead, behind a build-time flag. [Forcing it on](/production/#forcing-it-on-eg-staging) explains why the flag and the `import()` have to look like this:
 
@@ -75,4 +75,4 @@ export const swrPlugin = ProductionPanel
   : swrDevtoolsPlugin();
 ```
 
-Pass `swrPlugin` to `<TanStackDevtools plugins>`.
+Pass `swrPlugin` to `<TanStackDevtools plugins>`. If you use `@tanstack/devtools-vite`, set `removeDevtoolsOnBuild: false` for the staging build too. Otherwise the plugin removes TanStack Devtools, and there's no SWR tab to show the panel in.
