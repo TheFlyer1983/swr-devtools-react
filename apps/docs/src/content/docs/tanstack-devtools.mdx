@@ -1,0 +1,78 @@
+---
+title: TanStack Devtools
+description: Add the SWR panel to TanStack Devtools as a plugin, in its own SWR tab.
+---
+
+If your app already uses [TanStack Devtools](https://tanstack.com/devtools), add the panel to it as a plugin instead of rendering `<SWRDevtools />`. It shows up as an SWR tab next to your other plugins, and follows TanStack Devtools' light or dark theme.
+
+## Setup
+
+Install TanStack Devtools if you haven't already:
+
+```bash
+npm install --save-dev @tanstack/react-devtools
+```
+
+Then pass `swrDevtoolsPlugin()` to `<TanStackDevtools />`, and render it inside your `<SWRConfig>`:
+
+```tsx
+import { TanStackDevtools } from '@tanstack/react-devtools';
+import { SWRConfig } from 'swr';
+import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+
+export function Root() {
+  return (
+    <SWRConfig value={{ fetcher }}>
+      <App />
+      <TanStackDevtools plugins={[swrDevtoolsPlugin()]} />
+    </SWRConfig>
+  );
+}
+```
+
+TanStack Devtools renders plugins in a portal, so React context still reaches them. The panel shows the cache of the nearest `<SWRConfig>`, as `<SWRDevtools />` does. If your app has no `<SWRConfig>`, it shows SWR's default global cache.
+
+`swrDevtoolsPlugin()` returns a plain plugin object, `{ id: 'swr', name: 'SWR', render }`. Spread it to set TanStack's other plugin options:
+
+```tsx
+<TanStackDevtools plugins={[{ ...swrDevtoolsPlugin(), defaultOpen: true }]} />
+```
+
+The panel uses TanStack Devtools' theme setting and hides its own theme picker, so the two can't disagree.
+
+## Closing the tab
+
+Closing the SWR tab hides the panel but leaves it running. A key you forced into a loading or error state stays forced until you reopen the tab. Reopening it starts a new panel, which restores every forced key, as unmounting `<SWRDevtools />` does.
+
+## Production builds
+
+Like `<SWRDevtools />`, the plugin's panel renders nothing when `NODE_ENV` is `production`, and its code is left out of the build. The SWR tab is still listed if TanStack Devtools itself is in the build, but it's empty. TanStack Devtools has its own way of staying out of production builds: see its docs.
+
+To keep the panel on for staging, render `<SWRDevtoolsPanel />` from `swr-devtools-react/production` in the plugin instead, behind a build-time flag. [Forcing it on](/production/#forcing-it-on-eg-staging) explains why the flag and the `import()` have to look like this:
+
+```tsx
+import { lazy, Suspense } from 'react';
+import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+
+const ProductionPanel =
+  import.meta.env.VITE_ENABLE_SWR_DEVTOOLS === 'true'
+    ? lazy(() =>
+        import('swr-devtools-react/production').then((module) => ({
+          default: module.SWRDevtoolsPanel
+        }))
+      )
+    : null;
+
+export const swrPlugin = ProductionPanel
+  ? {
+      ...swrDevtoolsPlugin(),
+      render: (_el: HTMLElement, { theme }: { theme: 'light' | 'dark' }) => (
+        <Suspense fallback={null}>
+          <ProductionPanel theme={theme} />
+        </Suspense>
+      )
+    }
+  : swrDevtoolsPlugin();
+```
+
+Pass `swrPlugin` to `<TanStackDevtools plugins>`.

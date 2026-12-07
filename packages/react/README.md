@@ -36,6 +36,6 @@ A button labelled "SWR" appears in the corner. Click it to open the panel. It re
 
 ## Docs
 
-Next.js setup, props, staging builds and known limits are on the [docs site](https://swr-devtools-react.theflyer1983.dev) and in the [repository README](https://github.com/TheFlyer1983/swr-devtools-react#readme). The published package ships that README in place of this file.
+Next.js setup, the TanStack Devtools plugin, props, staging builds and known limits are on the [docs site](https://swr-devtools-react.theflyer1983.dev) and in the [repository README](https://github.com/TheFlyer1983/swr-devtools-react#readme). The published package ships that README in place of this file.
 
 Release notes are in [CHANGELOG.md](CHANGELOG.md).

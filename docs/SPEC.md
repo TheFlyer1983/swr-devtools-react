@@ -1,6 +1,6 @@
 # swr-devtools-react: Specification
 
-Status: draft · Last updated: 2026-11-27
+Status: draft · Last updated: 2026-12-07
 
 ## 1. Problem
 
@@ -40,6 +40,7 @@ Developers building React apps with SWR v2, in Vite/React or Next.js (App Router
 | Hook counts        | Read SWR's hook registry (`EVENT_REVALIDATORS`) from `swr/_internal`                                | No user setup, and counts every hook, not only those under a configured `<SWRConfig>`. Undocumented, so any unexpected shape hides counts instead of showing wrong ones. Unmounts don't write to the cache, so counts are rechecked every 500ms. Middleware was rejected: it needs setup (#21).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Forced states      | Write through SWR's setter (`createCacheHelper`); hold with a parked request in SWR's request table | Public `mutate` can't write `error` or `isLoading`, and `cache.set` doesn't re-render hooks. Without the hold, the next focus, poll or hook mount refetches and ends the state. While forced, the panel's `cache.set` wrapper keeps the forced fields on every write to the key, so a late response from an overlapping request can't end it. Disabled while the key is validating. Restore, or the panel's cleanup when something else ends the hold, writes back what SWR would be showing without the panel: the pre-force snapshot plus any writes made while forced, with no fetch. Known limit: a write that sets a field to its forced value is missed, e.g. clearing an existing error while loading is forced, so restore shows the old error with the new data. Decided in #22, see [docs/spikes/trigger-states.md](spikes/trigger-states.md). |
 | Docs site          | Starlight (Astro) in `apps/docs`, at `swr-devtools-react.theflyer1983.dev`                          | Mostly written docs with live panel demos as `client:only` React islands. Production deploys with releases that become npm `latest`; `main` deploys to `next.swr-devtools-react.theflyer1983.dev`. Decided in #30 after the #63 spike.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| TanStack plugin    | A `swr-devtools-react/tanstack` subpath export, not a separate package                              | `swrDevtoolsPlugin()` returns a plain `{ id, name, render }` object typed in this package, so it adds no dependency on `@tanstack/react-devtools`. It renders `<SWRDevtoolsPanel />` with TanStack's theme, has to match the panel's version anyway, and ships with the same release, npm trusted publisher and production no-op as the main entry. A separate package would need its own release flow for about 30 lines. TanStack renders plugins in a portal, so `<SWRConfig>` context still reaches the panel. Closing the plugin's tab leaves the panel mounted, so forced states hold until the tab reopens and remounts it. Decided in #20.                                                                                                                                                                                                       |
 
 ## 5. Package structure
 
@@ -47,11 +48,11 @@ Developers building React apps with SWR v2, in Vite/React or Next.js (App Router
 packages/
   core/      Reads the SWR cache, subscribes to changes, runs actions. No UI. Internal at first.
   react/     <SWRDevtoolsPanel /> (panel only) and <SWRDevtools /> (panel + floating toggle).
-             Published as `swr-devtools-react`.
-  tanstack/  (v0.3) Registers <SWRDevtoolsPanel /> as a TanStack Devtools plugin.
+             Published as `swr-devtools-react`. (v0.3) `swr-devtools-react/tanstack`
+             registers <SWRDevtoolsPanel /> as a TanStack Devtools plugin (§4).
 playgrounds/
   shared/    Scenarios, fetcher, mock API routes and styles both playgrounds use
-  vite/      React + Vite + SWR, using the devtools' source
+  vite/      React + Vite + SWR, using the devtools' source. A second page uses TanStack Devtools.
   next/      Next.js App Router and Pages Router + SWR, using the devtools' built dist
 apps/
   docs/      (v0.2) Starlight docs site with live panel demos, using the devtools' built dist
@@ -137,7 +138,7 @@ Milestones are releases we've committed to. Ideas that aren't committed stay in 
 
 **v0.3: TanStack plugin and deeper inspection**
 
-- TanStack Devtools plugin (#20, `packages/tanstack`)
+- TanStack Devtools plugin (#20, `swr-devtools-react/tanstack`, see §4)
 - Multiple SWR caches (#25)
 - Trigger loading / trigger error states (#23). The #22 spike confirmed hooks re-render correctly, including Suspense, infinite and subscription hooks (see §4). Toggles in the key's details, with Restore. Disabled while the key is validating and for keys with no mounted hook; subscription keys get Trigger error only; hidden in polling mode or when SWR's request table isn't the expected shape. Edit, Delete and Clear all restore the key first, and unmounting the devtools restores every forced key.
 

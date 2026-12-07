@@ -8,7 +8,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const MARKERS = ['Open SWR Devtools', 'Resize SWR Devtools'];
+// The first two are only in <SWRDevtools />; the last is in the panel itself,
+// so it also catches <SWRDevtoolsPanel /> and the TanStack plugin.
+const MARKERS = ['Open SWR Devtools', 'Resize SWR Devtools', 'Confirm Clear all'];
 
 const LIBRARY = 'packages/react/dist';
 const BUNDLES = [
