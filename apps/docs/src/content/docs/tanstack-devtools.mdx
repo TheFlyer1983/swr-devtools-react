@@ -52,7 +52,13 @@ Like `<SWRDevtools />`, the plugin's panel renders nothing when `NODE_ENV` is `p
 
 ### Keeping TanStack Devtools out of production
 
-**Vite.** Add TanStack's Vite plugin, from `@tanstack/devtools-vite`, to your Vite config. TanStack's docs say to list it first:
+**Vite.** Install TanStack's Vite plugin:
+
+```bash
+npm install --save-dev @tanstack/devtools-vite
+```
+
+Then add it to your Vite config. TanStack's docs say to list it first:
 
 ```ts
 // vite.config.ts
