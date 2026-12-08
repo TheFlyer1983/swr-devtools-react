@@ -40,25 +40,29 @@ export interface DevtoolsCaches {
   select: (id: string) => void;
 }
 
+interface Registration {
+  name: string;
+  config: CacheActionsConfig;
+}
+
 interface CacheSource extends CacheChoice {
   config: CacheActionsConfig;
 }
 
-let registered: readonly CacheSource[] = [];
+let registered: readonly Registration[] = [];
 const registryListeners = new Set<() => void>();
-let nextId = 0;
 
 /**
  * Adds a cache to the devtools' switcher. Returns a function that removes it.
  * Used by `<SWRDevtoolsCache />`.
  */
 export function registerCache(name: string, config: CacheActionsConfig): () => void {
-  const source: CacheSource = { id: `cache-${++nextId}`, name, config };
-  updateRegistry([...registered, source]);
-  return () => updateRegistry(registered.filter((entry) => entry !== source));
+  const registration: Registration = { name, config };
+  updateRegistry([...registered, registration]);
+  return () => updateRegistry(registered.filter((entry) => entry !== registration));
 }
 
-function updateRegistry(next: readonly CacheSource[]): void {
+function updateRegistry(next: readonly Registration[]): void {
   registered = next;
   for (const listener of registryListeners) listener();
 }
@@ -69,6 +73,23 @@ function subscribeRegistry(listener: () => void): () => void {
 }
 
 const getRegistered = () => registered;
+
+const ids = new WeakMap<Cache, string>();
+let nextId = 0;
+
+/**
+ * One ID per cache object, whichever registrations list it. The panel closes
+ * a key's details when the ID changes, so registering or unregistering the
+ * cache already shown mustn't change it.
+ */
+function idFor(cache: Cache): string {
+  let id = ids.get(cache);
+  if (id === undefined) {
+    id = `cache-${++nextId}`;
+    ids.set(cache, id);
+  }
+  return id;
+}
 
 const stores = new WeakMap<Cache, CacheStore>();
 
@@ -141,18 +162,20 @@ export function useDevtoolsCaches(): DevtoolsCaches {
  * the other registered caches. A cache registered twice is listed once, under
  * its first name.
  */
-function listSources(nearest: CacheActionsConfig, others: readonly CacheSource[]): CacheSource[] {
-  const own = others.find((source) => source.config.cache === nearest.cache);
+function listSources(nearest: CacheActionsConfig, others: readonly Registration[]): CacheSource[] {
+  const own = others.find((entry) => entry.config.cache === nearest.cache);
   const sources: CacheSource[] = [
-    own ?? {
-      id: 'nearest',
-      name: nearest.cache === globalCache ? 'Global' : 'Nearest',
-      config: nearest
-    }
+    own
+      ? { id: idFor(nearest.cache), ...own }
+      : {
+          id: idFor(nearest.cache),
+          name: nearest.cache === globalCache ? 'Global' : 'Nearest',
+          config: nearest
+        }
   ];
-  for (const source of others) {
-    if (!sources.some((entry) => entry.config.cache === source.config.cache)) {
-      sources.push(source);
+  for (const entry of others) {
+    if (!sources.some((source) => source.config.cache === entry.config.cache)) {
+      sources.push({ id: idFor(entry.config.cache), ...entry });
     }
   }
   return sources;

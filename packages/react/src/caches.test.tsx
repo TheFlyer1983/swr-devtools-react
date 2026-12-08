@@ -154,6 +154,37 @@ describe('multiple caches', () => {
     expect(panel().queryByRole('region', { name: 'Key details' })).not.toBeInTheDocument();
   });
 
+  it('keeps the key details open when the shown cache is registered or unregistered', () => {
+    function App() {
+      const [first, setFirst] = useState(false);
+      const [second, setSecond] = useState(false);
+      return (
+        <Provider cache={appCache()}>
+          <button onClick={() => setFirst(!first)}>toggle first</button>
+          <button onClick={() => setSecond(!second)}>toggle second</button>
+          {first && <SWRDevtoolsCache name="App" />}
+          {second && <SWRDevtoolsCache name="App again" />}
+          <SWRDevtoolsPanel />
+          <Provider cache={widgetCache()}>
+            <SWRDevtoolsCache name="Widget" />
+          </Provider>
+        </Provider>
+      );
+    }
+    render(<App />);
+    fireEvent.click(panel().getByText('/api/app'));
+    const details = () => panel().queryByRole('region', { name: 'Key details' });
+
+    fireEvent.click(screen.getByText('toggle first'));
+    fireEvent.click(screen.getByText('toggle second'));
+    expect(choices()).toEqual(['App', 'Widget']);
+    expect(details()).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('toggle first'));
+    expect(choices()).toEqual(['App again', 'Widget']);
+    expect(details()).toBeInTheDocument();
+  });
+
   it('cancels a Clear all confirmation when switching caches', () => {
     render(
       <Provider cache={appCache()}>

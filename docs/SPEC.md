@@ -141,7 +141,7 @@ Milestones are releases we've committed to. Ideas that aren't committed stay in 
 
 - TanStack Devtools plugin (#20, `swr-devtools-react/tanstack`, see §4)
 - Multiple SWR caches (#25): `<SWRDevtoolsCache name>` registers the nearest `<SWRConfig>`'s cache, and the panel header gets a switcher once there's more than one (see §4).
-- Trigger loading / trigger error states (#23). The #22 spike confirmed hooks re-render correctly, including Suspense, infinite and subscription hooks (see §4). Toggles in the key's details, with Restore. Disabled while the key is validating and for keys with no mounted hook; subscription keys get Trigger error only; hidden in polling mode or when SWR's request table isn't the expected shape. Edit, Delete and Clear all restore the key first, and unmounting the devtools restores every forced key.
+- Trigger loading / trigger error states (#23). The #22 spike confirmed hooks re-render correctly, including Suspense, infinite and subscription hooks (see §4). Toggles in the key's details, with Restore. Disabled while the key is validating and for keys with no mounted hook; subscription keys get Trigger error only; hidden in polling mode or when SWR's request table isn't the expected shape. Edit, Delete and Clear all restore the key first. When the last devtools instance watching a cache unmounts, every key forced in that cache is restored.
 
 **Backlog**
 
