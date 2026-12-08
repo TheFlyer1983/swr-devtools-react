@@ -39,6 +39,8 @@ export function Devtools() {
 
 Render `<Devtools />` inside your `<SWRConfig>`, where `<SWRDevtools />` would go. In Next.js, use a `NEXT_PUBLIC_` variable through `process.env` instead of `import.meta.env`.
 
+If you add [several caches](/getting-started/#several-caches), `<SWRDevtoolsCache />` from `swr-devtools-react` does nothing in that build either. Load it from `swr-devtools-react/production` the same way, as `module.SWRDevtoolsCache`.
+
 Two things keep the devtools in the bundle:
 
 - **A runtime flag**, such as a query param. It only controls whether the devtools load. The bundler can't know its value, so the devtools stay in the build.

@@ -6,7 +6,8 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactElement
 } from 'react';
-import { Panel, useCacheView } from './panel.tsx';
+import { useDevtoolsCaches } from './caches.ts';
+import { Panel } from './panel.tsx';
 import { ShadowHost } from './shadow-host.tsx';
 import {
   DEFAULT_HEIGHT,
@@ -46,7 +47,9 @@ const KEY_STEP = 16;
 
 /**
  * A floating button that opens the devtools panel, docked to the bottom or
- * right of the viewport. Place it inside the app's `<SWRConfig>`.
+ * right of the viewport. Place it inside the app's `<SWRConfig>`. Add
+ * `<SWRDevtoolsCache />` inside any other `<SWRConfig provider>` to switch
+ * to that cache in the panel.
  *
  * Whether it's open, and its size, are remembered in `localStorage`.
  */
@@ -82,8 +85,9 @@ function Floating({
   ...props
 }: FloatingProps): ReactElement {
   const { theme, onThemeChange } = useThemeChoice(props.theme);
-  // Watched here, not in the panel, so ages are right whenever it opens.
-  const view = useCacheView();
+  // Watched here, not in the panel, so ages are right whenever it opens, and
+  // the chosen cache is kept while it's closed.
+  const caches = useDevtoolsCaches();
   // Safe to read storage here: ShadowHost only renders this on the client,
   // after mount, so there's no server markup to mismatch.
   const [state, setState] = useState<PanelState>(() =>
@@ -142,7 +146,7 @@ function Floating({
       >
         <ResizeHandle isBottom={isBottom} size={size} onResize={resize} />
         <Panel
-          view={view}
+          caches={caches}
           theme={theme}
           onThemeChange={onThemeChange}
           onClose={() => {

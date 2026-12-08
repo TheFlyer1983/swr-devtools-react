@@ -16,7 +16,8 @@
   },
   "dependencies": {
     "react": "^19.3.1",
-    "swr": "^2.5.1"
+    "swr": "^2.5.1",
+    "swr-devtools-react": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",

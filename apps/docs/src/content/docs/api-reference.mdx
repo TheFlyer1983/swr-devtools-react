@@ -10,7 +10,7 @@ The package has two entry points with the same exports:
 
 A third, `swr-devtools-react/tanstack`, has the [TanStack Devtools plugin](#swrdevtoolsplugin).
 
-Both components must be inside the `<SWRConfig>` whose cache you want to see, or anywhere if your app has no `<SWRConfig>`.
+Both components must be inside the `<SWRConfig>` whose cache you want to see, or anywhere if your app has no `<SWRConfig>`. Add [`<SWRDevtoolsCache />`](#swrdevtoolscache-) to see other caches.
 
 ## `<SWRDevtools />`
 
@@ -46,6 +46,23 @@ import { SWRDevtoolsPanel } from 'swr-devtools-react';
 
 The [live demo](/demo/) uses `<SWRDevtoolsPanel />`.
 
+## `<SWRDevtoolsCache />`
+
+Adds the nearest `<SWRConfig>`'s cache to the panel's cache switcher. Place it inside each `<SWRConfig provider>` you want to inspect. It renders nothing, and does nothing in production builds. See [Several caches](/getting-started/#several-caches).
+
+```tsx
+<SWRConfig value={{ provider: () => new Map() }}>
+  <SWRDevtoolsCache name="Dashboard" />
+  <Dashboard />
+</SWRConfig>
+```
+
+| Prop   | Type     | Default  | Description                                      |
+| ------ | -------- | -------- | ------------------------------------------------ |
+| `name` | `string` | Required | What the panel's cache switcher calls the cache. |
+
+The switcher appears in the panel's header once there's more than one cache, and lists the devtools' nearest cache first. A cache stays listed while its `<SWRDevtoolsCache />` is mounted. Registering the same cache twice lists it once, under the first name.
+
 ## `swrDevtoolsPlugin()`
 
 From `swr-devtools-react/tanstack`. Returns a plugin for `<TanStackDevtools plugins>`: `{ id: 'swr', name: 'SWR', render }`, where `render` shows `<SWRDevtoolsPanel />` with TanStack Devtools' theme. It takes no arguments. Spread the result to set other plugin options. Like the main entry, the panel renders nothing in production builds. See [TanStack Devtools](/tanstack-devtools/).
@@ -76,6 +93,7 @@ If your app or devtools host already has a theme setting, pass `theme` to use it
 | ----------------------- | -------------------------------------------------------------------- |
 | `SWRDevtoolsProps`      | The props of `<SWRDevtools />`, above.                               |
 | `SWRDevtoolsPanelProps` | The props of `<SWRDevtoolsPanel />`, above.                          |
+| `SWRDevtoolsCacheProps` | The props of `<SWRDevtoolsCache />`, above.                          |
 | `ButtonPosition`        | `'top-left'` \| `'top-right'` \| `'bottom-left'` \| `'bottom-right'` |
 | `PanelPosition`         | `'bottom'` \| `'right'`                                              |
 | `Theme`                 | `'system'` \| `'light'` \| `'dark'`                                  |
@@ -84,6 +102,7 @@ If your app or devtools host already has a theme setting, pass `theme` to use it
 import type {
   ButtonPosition,
   PanelPosition,
+  SWRDevtoolsCacheProps,
   SWRDevtoolsPanelProps,
   SWRDevtoolsProps,
   Theme

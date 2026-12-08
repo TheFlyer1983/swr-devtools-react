@@ -19,6 +19,7 @@ The full docs, with a live demo, are at [swr-devtools-react.theflyer1983.dev](ht
 - Trigger a loading or error state on a key, to check your app's loading and error UI, then restore it.
 - Renders inside a Shadow DOM, so your app's CSS can't break it and its CSS can't leak into your app.
 - Light and dark themes. It follows the system setting until you pick one in the panel.
+- Switch between [several SWR caches](#several-caches) when parts of your app have their own `<SWRConfig provider>`.
 - Works on its own, or as a [TanStack Devtools](#tanstack-devtools) plugin.
 - Renders nothing in production builds, and its code is left out of the browser bundle.
 
@@ -54,7 +55,27 @@ export function Root() {
 
 A button labelled "SWR" appears in the corner. Click it to open the panel.
 
-The panel shows the cache of the nearest `<SWRConfig>`. If your app has no `<SWRConfig>`, it shows SWR's default global cache, and `<SWRDevtools />` can go anywhere in the tree. With several `<SWRConfig provider>`s, it sees only the nearest one.
+The panel shows the cache of the nearest `<SWRConfig>`. If your app has no `<SWRConfig>`, it shows SWR's default global cache, and `<SWRDevtools />` can go anywhere in the tree.
+
+### Several caches
+
+If parts of your app have their own `<SWRConfig provider>`, add `<SWRDevtoolsCache name="…" />` inside each one. SWR has no way to list its caches, so the panel only knows about the ones you add. A switcher appears in the panel's header, starting on the devtools' own nearest cache:
+
+```tsx
+import { SWRConfig } from 'swr';
+import { SWRDevtools, SWRDevtoolsCache } from 'swr-devtools-react';
+
+<SWRConfig value={{ fetcher }}>
+  <App />
+  <SWRConfig value={{ provider: () => new Map() }}>
+    <SWRDevtoolsCache name="Dashboard" />
+    <Dashboard />
+  </SWRConfig>
+  <SWRDevtools />
+</SWRConfig>;
+```
+
+A cache stays in the switcher while its `<SWRDevtoolsCache />` is mounted. The nearest cache is called Global when it's SWR's default cache and Nearest otherwise; add `<SWRDevtoolsCache />` next to the devtools to name it. A key you force into a loading or error state stays forced when you switch to another cache. Like the devtools, `<SWRDevtoolsCache />` does nothing in production builds. When you [force the devtools on](#forcing-it-on-eg-staging), load it from `swr-devtools-react/production` too.
 
 ## Props
 
@@ -86,6 +107,10 @@ import { SWRDevtoolsPanel } from 'swr-devtools-react';
 </SWRConfig>;
 ```
 
+### `<SWRDevtoolsCache />`
+
+Adds the nearest `<SWRConfig>`'s cache to the panel's cache switcher, under `name`. Its only prop is `name`, a string, and it renders nothing. See [Several caches](#several-caches). Its prop type is exported as `SWRDevtoolsCacheProps`.
+
 ### Theme
 
 The panel follows your OS or browser's light or dark setting. A picker in its header switches between System, Light and Dark, and the choice is saved in `localStorage`.
@@ -115,7 +140,7 @@ export function Root() {
 }
 ```
 
-Render `<TanStackDevtools />` inside your `<SWRConfig>`. TanStack renders plugins in a portal, so the panel still sees the nearest `<SWRConfig>`'s cache. `swrDevtoolsPlugin()` returns `{ id: 'swr', name: 'SWR', render }`; spread it to set other plugin options, such as `{ ...swrDevtoolsPlugin(), defaultOpen: true }`.
+Render `<TanStackDevtools />` inside your `<SWRConfig>`. TanStack renders plugins in a portal, so the panel still sees the nearest `<SWRConfig>`'s cache, and the [cache switcher](#several-caches) works the same way. `swrDevtoolsPlugin()` returns `{ id: 'swr', name: 'SWR', render }`; spread it to set other plugin options, such as `{ ...swrDevtoolsPlugin(), defaultOpen: true }`.
 
 Like `<SWRDevtools />`, the panel renders nothing in production builds. `<TanStackDevtools />` has no production check of its own, so keep it out of production builds by adding `devtools()` from `@tanstack/devtools-vite` to your Vite config's `plugins`, which removes it on `vite build`, or with your own `NODE_ENV` check around a lazy `import()`.
 
@@ -229,6 +254,8 @@ export function Devtools() {
 
 Render `<Devtools />` inside your `<SWRConfig>`, where `<SWRDevtools />` would go. In Next.js, use a `NEXT_PUBLIC_` variable through `process.env` instead of `import.meta.env`.
 
+If you add [several caches](#several-caches), `<SWRDevtoolsCache />` from `swr-devtools-react` does nothing in that build either. Load it from `swr-devtools-react/production` the same way, as `module.SWRDevtoolsCache`.
+
 Two things keep the devtools in the bundle:
 
 - **A runtime flag**, such as a query param. It only controls whether the devtools load. The bundler can't know its value, so the devtools stay in the build.
@@ -265,7 +292,7 @@ Either way, the browser gets the same production bundle. Installing the package 
 
 - **Deleting a key** removes it from the cache and tells mounted hooks. A hook using `keepPreviousData` keeps showing its last data until it next fetches, because SWR keeps that copy inside the hook.
 - **Clear all** on SWR 2.5 or later uses SWR's `unload()`, which also cancels in-flight requests and drops `keepPreviousData` copies. On older SWR it deletes keys one by one, with the same limit as above.
-- **Several caches.** Only the nearest `<SWRConfig>`'s cache is shown. Choosing between caches is tracked in [#25](https://github.com/TheFlyer1983/swr-devtools-react/issues/25).
+- **Several caches have to be added.** SWR keeps no list of its caches, so the panel shows its nearest cache and the ones you add with [`<SWRDevtoolsCache />`](#several-caches). A `<SWRConfig provider>` without one doesn't appear in the switcher.
 - **Revalidate needs a mounted hook with a fetcher.** `mutate(key)` refetches through a hook using the key, so Revalidate is disabled for keys no mounted hook uses, such as `useSWRInfinite`'s page keys. It's also disabled for Subscription keys, because `useSWRSubscription` hooks have no fetcher.
 - **Hook counts read SWR internals.** SWR has no public way to count the hooks using a key, so the panel reads SWR's internal list of them. If a future SWR release changes that list, the panel stops showing counts rather than showing wrong ones. Unmounting a hook doesn't write to the cache, so the panel checks for unmounts every 500 ms.
 - **Polling mode.** If the cache object can't be changed, for example because it's frozen, the panel checks it every 250 ms instead of seeing each write. The header shows `(poll)` instead of `(patch)`. States that last less than a check, such as a very fast request, can be missed.
@@ -274,7 +301,7 @@ Either way, the browser gets the same production bundle. Installing the package 
 
 ## Roadmap
 
-Next up is choosing between several SWR caches ([#25](https://github.com/TheFlyer1983/swr-devtools-react/issues/25)). The [spec](https://github.com/TheFlyer1983/swr-devtools-react/blob/main/docs/SPEC.md) lists what's planned, and the [project board](https://github.com/users/TheFlyer1983/projects/7) shows what's in progress.
+The [spec](https://github.com/TheFlyer1983/swr-devtools-react/blob/main/docs/SPEC.md) lists what's planned, and the [project board](https://github.com/users/TheFlyer1983/projects/7) shows what's in progress.
 
 ## Contributing
 

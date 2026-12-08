@@ -67,7 +67,27 @@ export function Root() {
 
 A button labelled "SWR" appears in the corner. Click it to open the panel. [Inspecting data](/panel/inspecting-data/) shows what's in it.
 
-The panel shows the cache of the nearest `<SWRConfig>`. If your app has no `<SWRConfig>`, it shows SWR's default global cache, and `<SWRDevtools />` can go anywhere in the tree. With several `<SWRConfig provider>`s, it sees only the nearest one.
+The panel shows the cache of the nearest `<SWRConfig>`. If your app has no `<SWRConfig>`, it shows SWR's default global cache, and `<SWRDevtools />` can go anywhere in the tree.
+
+## Several caches
+
+If parts of your app have their own `<SWRConfig provider>`, add `<SWRDevtoolsCache name="…" />` inside each one. SWR has no way to list its caches, so the panel only knows about the ones you add. A switcher appears in the panel's header, starting on the devtools' own nearest cache:
+
+```tsx
+import { SWRConfig } from 'swr';
+import { SWRDevtools, SWRDevtoolsCache } from 'swr-devtools-react';
+
+<SWRConfig value={{ fetcher }}>
+  <App />
+  <SWRConfig value={{ provider: () => new Map() }}>
+    <SWRDevtoolsCache name="Dashboard" />
+    <Dashboard />
+  </SWRConfig>
+  <SWRDevtools />
+</SWRConfig>;
+```
+
+A cache stays in the switcher while its `<SWRDevtoolsCache />` is mounted. The nearest cache is called Global when it's SWR's default cache and Nearest otherwise; add `<SWRDevtoolsCache />` next to the devtools to name it. A key you force into a loading or error state stays forced when you switch to another cache. Like the devtools, `<SWRDevtoolsCache />` does nothing in production builds. When you [force the devtools on](/production/#forcing-it-on-eg-staging), load it from `swr-devtools-react/production` too.
 
 The panel renders inside a Shadow DOM, so your app's CSS can't change it and its CSS can't leak into your app.
 
