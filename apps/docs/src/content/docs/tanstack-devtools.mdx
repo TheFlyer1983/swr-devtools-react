@@ -52,7 +52,20 @@ Like `<SWRDevtools />`, the plugin's panel renders nothing when `NODE_ENV` is `p
 
 ### Keeping TanStack Devtools out of production
 
-**Vite.** TanStack's Vite plugin, `@tanstack/devtools-vite`, removes TanStack Devtools from every `vite build`. That's its default, `removeDevtoolsOnBuild: true`, so with the plugin installed there's nothing else to do.
+**Vite.** Add TanStack's Vite plugin, from `@tanstack/devtools-vite`, to your Vite config. TanStack's docs say to list it first:
+
+```ts
+// vite.config.ts
+import { devtools } from '@tanstack/devtools-vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [devtools(), react()]
+});
+```
+
+Once it's in `plugins`, every `vite build` removes TanStack Devtools from your code. That's the plugin's default (`removeDevtoolsOnBuild: true`). Installing the package without adding it to the config does nothing.
 
 **Next.js and other bundlers.** Import TanStack Devtools behind a `NODE_ENV` check, with the `import()` inside the check. Your bundler replaces `process.env.NODE_ENV` at build time, so a production build drops the import:
 
@@ -116,4 +129,4 @@ export const swrPlugin = ProductionPanel
   : swrDevtoolsPlugin();
 ```
 
-Pass `swrPlugin` to `<TanStackDevtools plugins>`. TanStack Devtools has to be in the staging build too, or there's no SWR tab to show the panel in. If you use `@tanstack/devtools-vite`, set `removeDevtoolsOnBuild: false` for that build. If you gate TanStack Devtools on `NODE_ENV` as above, gate it on the same flag instead.
+Pass `swrPlugin` to `<TanStackDevtools plugins>`. TanStack Devtools has to be in the staging build too, or there's no SWR tab to show the panel in. If you use `@tanstack/devtools-vite`, pass `devtools({ removeDevtoolsOnBuild: false })` for that build. If you gate TanStack Devtools on `NODE_ENV` as above, gate it on the same flag instead.

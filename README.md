@@ -117,7 +117,7 @@ export function Root() {
 
 Render `<TanStackDevtools />` inside your `<SWRConfig>`. TanStack renders plugins in a portal, so the panel still sees the nearest `<SWRConfig>`'s cache. `swrDevtoolsPlugin()` returns `{ id: 'swr', name: 'SWR', render }`; spread it to set other plugin options, such as `{ ...swrDevtoolsPlugin(), defaultOpen: true }`.
 
-Like `<SWRDevtools />`, the panel renders nothing in production builds. `<TanStackDevtools />` has no production check of its own, so keep it out of production builds with `@tanstack/devtools-vite`, which removes it on `vite build`, or with your own `NODE_ENV` check around a lazy `import()`.
+Like `<SWRDevtools />`, the panel renders nothing in production builds. `<TanStackDevtools />` has no production check of its own, so keep it out of production builds by adding `devtools()` from `@tanstack/devtools-vite` to your Vite config's `plugins`, which removes it on `vite build`, or with your own `NODE_ENV` check around a lazy `import()`.
 
 Closing the SWR tab hides the panel but leaves it running, so a key you forced into a loading or error state stays forced until you reopen the tab.
 
