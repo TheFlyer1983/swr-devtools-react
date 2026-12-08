@@ -19,6 +19,7 @@ The full docs, with a live demo, are at [swr-devtools-react.theflyer1983.dev](ht
 - Trigger a loading or error state on a key, to check your app's loading and error UI, then restore it.
 - Renders inside a Shadow DOM, so your app's CSS can't break it and its CSS can't leak into your app.
 - Light and dark themes. It follows the system setting until you pick one in the panel.
+- Works on its own, or as a [TanStack Devtools](#tanstack-devtools) plugin.
 - Renders nothing in production builds, and its code is left out of the browser bundle.
 
 ## Install
@@ -94,6 +95,33 @@ If your app or devtools host already has a theme setting, pass `theme` to use it
 ```tsx
 <SWRDevtoolsPanel theme={isDark ? 'dark' : 'light'} />
 ```
+
+## TanStack Devtools
+
+If your app already uses [TanStack Devtools](https://tanstack.com/devtools), add the panel as a plugin instead of rendering `<SWRDevtools />`. It shows up as an SWR tab and follows TanStack Devtools' theme.
+
+```tsx
+import { TanStackDevtools } from '@tanstack/react-devtools';
+import { SWRConfig } from 'swr';
+import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+
+export function Root() {
+  return (
+    <SWRConfig value={{ fetcher }}>
+      <App />
+      <TanStackDevtools plugins={[swrDevtoolsPlugin()]} />
+    </SWRConfig>
+  );
+}
+```
+
+Render `<TanStackDevtools />` inside your `<SWRConfig>`. TanStack renders plugins in a portal, so the panel still sees the nearest `<SWRConfig>`'s cache. `swrDevtoolsPlugin()` returns `{ id: 'swr', name: 'SWR', render }`; spread it to set other plugin options, such as `{ ...swrDevtoolsPlugin(), defaultOpen: true }`.
+
+Like `<SWRDevtools />`, the panel renders nothing in production builds. `<TanStackDevtools />` has no production check of its own, so keep it out of production builds by adding `devtools()` from `@tanstack/devtools-vite` to your Vite config's `plugins`, which removes it on `vite build`, or with your own `NODE_ENV` check around a lazy `import()`.
+
+Closing the SWR tab hides the panel but leaves it running, so a key you forced into a loading or error state stays forced until you reopen the tab.
+
+The [TanStack Devtools guide](https://swr-devtools-react.theflyer1983.dev/tanstack-devtools/) has the `NODE_ENV` example, the Next.js Pages Router caveat and keeping the plugin on for staging.
 
 ## Next.js
 
@@ -246,7 +274,7 @@ Either way, the browser gets the same production bundle. Installing the package 
 
 ## Roadmap
 
-Next up is a TanStack Devtools plugin. The [spec](https://github.com/TheFlyer1983/swr-devtools-react/blob/main/docs/SPEC.md) lists what's planned, and the [project board](https://github.com/users/TheFlyer1983/projects/7) shows what's in progress.
+Next up is choosing between several SWR caches ([#25](https://github.com/TheFlyer1983/swr-devtools-react/issues/25)). The [spec](https://github.com/TheFlyer1983/swr-devtools-react/blob/main/docs/SPEC.md) lists what's planned, and the [project board](https://github.com/users/TheFlyer1983/projects/7) shows what's in progress.
 
 ## Contributing
 

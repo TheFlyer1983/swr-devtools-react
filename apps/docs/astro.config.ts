@@ -42,7 +42,7 @@ export default defineConfig({
             'panel/triggering-states'
           ]
         },
-        { label: 'Guides', items: ['production'] },
+        { label: 'Guides', items: ['tanstack-devtools', 'production'] },
         { label: 'Reference', items: ['api-reference', 'known-limits'] }
       ]
     }),

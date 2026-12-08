@@ -8,6 +8,8 @@ The package has two entry points with the same exports:
 - `swr-devtools-react` renders nothing in production builds. Use it by default.
 - `swr-devtools-react/production` always renders. See [Forcing it on](/production/#forcing-it-on-eg-staging).
 
+A third, `swr-devtools-react/tanstack`, has the [TanStack Devtools plugin](#swrdevtoolsplugin).
+
 Both components must be inside the `<SWRConfig>` whose cache you want to see, or anywhere if your app has no `<SWRConfig>`.
 
 ## `<SWRDevtools />`
@@ -44,6 +46,20 @@ import { SWRDevtoolsPanel } from 'swr-devtools-react';
 
 The [live demo](/demo/) uses `<SWRDevtoolsPanel />`.
 
+## `swrDevtoolsPlugin()`
+
+From `swr-devtools-react/tanstack`. Returns a plugin for `<TanStackDevtools plugins>`: `{ id: 'swr', name: 'SWR', render }`, where `render` shows `<SWRDevtoolsPanel />` with TanStack Devtools' theme. It takes no arguments. Spread the result to set other plugin options. Like the main entry, the panel renders nothing in production builds. See [TanStack Devtools](/tanstack-devtools/).
+
+```tsx
+import { TanStackDevtools } from '@tanstack/react-devtools';
+import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+
+<SWRConfig value={{ fetcher }}>
+  <App />
+  <TanStackDevtools plugins={[swrDevtoolsPlugin()]} />
+</SWRConfig>;
+```
+
 ## Theme
 
 The panel follows your OS or browser's light or dark setting. A picker in its header switches between System, Light and Dark, and the choice is saved in `localStorage`.
@@ -73,3 +89,5 @@ import type {
   Theme
 } from 'swr-devtools-react';
 ```
+
+`swr-devtools-react/tanstack` also exports `SWRDevtoolsPlugin`, the type `swrDevtoolsPlugin()` returns.

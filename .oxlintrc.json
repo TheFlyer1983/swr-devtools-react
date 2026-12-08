@@ -27,6 +27,7 @@
       "files": [
         "**/vitest.setup.ts",
         "playgrounds/*/src/main.tsx",
+        "playgrounds/vite/src/tanstack.tsx",
         "playgrounds/next/app/layout.tsx",
         "playgrounds/next/pages/_app.tsx",
         "apps/docs/src/components/**/*.tsx"

@@ -25,10 +25,10 @@ pnpm check
 ```text
 packages/
   core/         Framework-agnostic cache reading, observing and actions. Private, bundled into react.
-  react/        The published `swr-devtools-react` package.
+  react/        The published `swr-devtools-react` package, including the TanStack Devtools plugin.
 playgrounds/
   shared/       The demo app and its scenarios, used by both playgrounds.
-  vite/         Vite + React playground.
+  vite/         Vite + React playground, with a second page using TanStack Devtools.
   next/         Next.js playground, with App Router and Pages Router pages.
 apps/
   docs/         The docs site, built with Starlight.
@@ -68,6 +68,8 @@ pnpm dev
 
 The Vite playground imports the package's source, not its build, so edits in `packages/react` and `packages/core` hot-reload. Use it for day-to-day work.
 
+It has two pages. `/` renders `<SWRDevtools />`. `/tanstack.html` renders the same app with `<TanStackDevtools />` and the SWR plugin from `swr-devtools-react/tanstack`, importing TanStack Devtools behind a `NODE_ENV` check as the docs recommend. Check it when you change `<SWRDevtoolsPanel />`, which the plugin renders.
+
 ### Next.js
 
 ```bash
@@ -81,7 +83,7 @@ It has two pages. `/` uses the App Router and renders `<SWRDevtools />` from a s
 
 ### Production builds
 
-`pnpm check:prod` builds both playgrounds for production and fails if either bundle contains the panel's labels ("Open SWR Devtools", "Resize SWR Devtools"), which only the devtools code has. CI runs the same check. Run it locally if you touch `packages/react/src/index.ts`, `production.ts` or the build config.
+`pnpm check:prod` builds both playgrounds for production, including the Vite playground's TanStack page, and fails if any bundle contains the panel's labels ("Open SWR Devtools", "Resize SWR Devtools", "Confirm Clear all"), which only the devtools code has. It also fails if TanStack Devtools' "Open TanStack Devtools" label is there, since the TanStack page's `NODE_ENV` check should drop it. CI runs the same check. Run it locally if you touch `packages/react/src/index.ts`, `production.ts`, `tanstack.tsx` or the build config.
 
 ## Running the docs site
 

@@ -8,7 +8,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const MARKERS = ['Open SWR Devtools', 'Resize SWR Devtools'];
+// The first two are only in <SWRDevtools />; the last is in the panel itself,
+// so it also catches <SWRDevtoolsPanel /> and the TanStack plugin.
+const MARKERS = ['Open SWR Devtools', 'Resize SWR Devtools', 'Confirm Clear all'];
+
+// TanStack Devtools' own trigger label. It isn't our code, but the Vite
+// playground's TanStack page gates it the way the docs recommend, so a
+// production build must drop it too.
+const TANSTACK_MARKERS = ['Open TanStack Devtools'];
 
 const LIBRARY = 'packages/react/dist';
 const BUNDLES = [
@@ -25,22 +32,22 @@ function jsFiles(dir: string): string[] {
     .map((file) => join(dir, file));
 }
 
-function filesWithMarkers(dir: string): string[] {
+function filesWithMarkers(dir: string, markers: string[]): string[] {
   return jsFiles(dir).filter((file) => {
     const source = readFileSync(file, 'utf8');
-    return MARKERS.some((marker) => source.includes(marker));
+    return markers.some((marker) => source.includes(marker));
   });
 }
 
 let failed = false;
 
-if (filesWithMarkers(LIBRARY).length === 0) {
+if (filesWithMarkers(LIBRARY, MARKERS).length === 0) {
   console.error(`No marker found in ${LIBRARY}. Update MARKERS to match the devtools' code.`);
   failed = true;
 }
 
 for (const dir of BUNDLES) {
-  const leaked = filesWithMarkers(dir);
+  const leaked = filesWithMarkers(dir, [...MARKERS, ...TANSTACK_MARKERS]);
   if (leaked.length === 0) {
     console.log(`ok    ${dir}`);
   } else {
