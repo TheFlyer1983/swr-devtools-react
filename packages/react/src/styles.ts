@@ -203,6 +203,12 @@ export const styles = `
   color: var(--swr-dt-color-muted);
 }
 
+.cache-select {
+  min-width: 0;
+  max-width: 16em;
+  text-overflow: ellipsis;
+}
+
 .confirm {
   display: flex;
   align-items: center;

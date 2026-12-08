@@ -3,7 +3,12 @@
   "compilerOptions": {
     // App code, not a library: no declaration output, so no explicit return types needed.
     "declaration": false,
-    "isolatedDeclarations": false
+    "isolatedDeclarations": false,
+    // Typecheck against the devtools' source, so it doesn't depend on `pnpm build`.
+    "paths": {
+      "swr-devtools-react": ["../../packages/react/src/index.ts"]
+    }
   },
-  "include": ["src"]
+  // The devtools' `process` declaration, which their source needs.
+  "include": ["src", "../../packages/react/src/env.d.ts"]
 }

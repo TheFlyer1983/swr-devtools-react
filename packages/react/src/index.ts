@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import * as devtools from './production.ts';
 
 export type { ButtonPosition, SWRDevtoolsProps } from './swr-devtools.tsx';
+export type { SWRDevtoolsCacheProps } from './swr-devtools-cache.tsx';
 export type { SWRDevtoolsPanelProps } from './swr-devtools-panel.tsx';
 export type { PanelPosition, Theme } from './storage.ts';
 
@@ -27,3 +28,13 @@ export const SWRDevtools: typeof devtools.SWRDevtools = isProduction
 export const SWRDevtoolsPanel: typeof devtools.SWRDevtoolsPanel = isProduction
   ? (): ReactElement | null => null
   : devtools.SWRDevtoolsPanel;
+
+/**
+ * Adds the nearest `<SWRConfig>`'s cache to the panel's cache switcher.
+ * Renders nothing, and does nothing when `NODE_ENV` is `production`; import
+ * from `swr-devtools-react/production` to force it on, alongside the
+ * devtools from the same entry.
+ */
+export const SWRDevtoolsCache: typeof devtools.SWRDevtoolsCache = isProduction
+  ? (): null => null
+  : devtools.SWRDevtoolsCache;

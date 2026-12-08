@@ -12,8 +12,9 @@ export interface CacheStore {
   // Properties, not methods, so they can be passed to useSyncExternalStore
   // without binding.
   /**
-   * Starts observing the cache. Returns a function that stops, and restores
-   * any keys the panel forced.
+   * Starts observing the cache, or joins the observation already running.
+   * Returns a function that leaves it. When the last subscriber leaves,
+   * observing stops and any keys the panel forced are restored.
    */
   subscribe: (onChange: () => void) => () => void;
   /** The current entries. The same array until the cache changes. */
@@ -32,34 +33,51 @@ const HOOK_CHECK_INTERVAL = 500;
  *
  * A hook mounting writes to the cache, so the patch sees it. A hook
  * unmounting writes nothing, so hook counts are also checked on an interval.
+ *
+ * Subscribers share one observation, so one of them leaving doesn't restore
+ * keys another still shows as forced.
  */
 export function createCacheStore(cache: Cache): CacheStore {
   const reader = createCacheReader();
   let entries = reader.read(cache);
   let mode: CacheObserverMode = 'patch';
+  const listeners = new Set<() => void>();
+  let stop: (() => void) | undefined;
+
+  const start = () => {
+    const refresh = () => {
+      entries = reader.read(cache);
+      for (const listener of listeners) listener();
+    };
+    const observer = observeCache(cache, refresh);
+    mode = observer.mode;
+    // Writes made while nothing was subscribed weren't observed.
+    entries = reader.read(cache);
+
+    const timer = setInterval(() => {
+      // A paused mutate(key) can end a forced state without writing.
+      checkForcedStates(cache);
+      if (hookCountsChanged(entries, readHookCounts(cache))) refresh();
+    }, HOOK_CHECK_INTERVAL);
+
+    return () => {
+      clearInterval(timer);
+      observer.unsubscribe();
+      // Without the panel, nothing would be left to restore them.
+      restoreForcedStates(cache);
+    };
+  };
 
   return {
     subscribe: (onChange) => {
-      const refresh = () => {
-        entries = reader.read(cache);
-        onChange();
-      };
-      const observer = observeCache(cache, refresh);
-      mode = observer.mode;
-      // Writes between creating the store and subscribing weren't observed.
-      entries = reader.read(cache);
-
-      const timer = setInterval(() => {
-        // A paused mutate(key) can end a forced state without writing.
-        checkForcedStates(cache);
-        if (hookCountsChanged(entries, readHookCounts(cache))) refresh();
-      }, HOOK_CHECK_INTERVAL);
-
+      // Wrapped so the same function subscribed twice needs two unsubscribes.
+      const listener = () => onChange();
+      listeners.add(listener);
+      stop ??= start();
       return () => {
-        clearInterval(timer);
-        observer.unsubscribe();
-        // Without the panel, nothing would be left to restore them.
-        restoreForcedStates(cache);
+        if (!listeners.delete(listener) || listeners.size > 0) return;
+        stop?.();
+        stop = undefined;
       };
     },
     getSnapshot: () => entries,

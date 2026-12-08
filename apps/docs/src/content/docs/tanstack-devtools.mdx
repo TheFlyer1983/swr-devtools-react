@@ -30,7 +30,7 @@ export function Root() {
 }
 ```
 
-TanStack Devtools renders plugins in a portal, so React context still reaches them. The panel shows the cache of the nearest `<SWRConfig>`, as `<SWRDevtools />` does. If your app has no `<SWRConfig>`, it shows SWR's default global cache.
+TanStack Devtools renders plugins in a portal, so React context still reaches them. The panel shows the cache of the nearest `<SWRConfig>`, as `<SWRDevtools />` does. If your app has no `<SWRConfig>`, it shows SWR's default global cache. Caches added with [`<SWRDevtoolsCache />`](/getting-started/#several-caches) appear in its cache switcher too.
 
 `swrDevtoolsPlugin()` returns a plain plugin object, `{ id: 'swr', name: 'SWR', render }`. Spread it to set TanStack's other plugin options:
 

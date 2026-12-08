@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
-import { Panel, useCacheView } from './panel.tsx';
+import { useDevtoolsCaches } from './caches.ts';
+import { Panel } from './panel.tsx';
 import { ShadowHost } from './shadow-host.tsx';
 import type { Theme } from './storage.ts';
 import { ThemeScope, useThemeChoice } from './theme.tsx';
@@ -17,7 +18,8 @@ export interface SWRDevtoolsPanelProps {
 /**
  * The devtools panel on its own, with no floating button. It fills the
  * element you render it in, so give that element a size. Place it inside the
- * app's `<SWRConfig>`.
+ * app's `<SWRConfig>`, and add `<SWRDevtoolsCache />` inside any other
+ * `<SWRConfig provider>` to switch to that cache.
  *
  * For embedding in your own layout or another devtools host.
  */
@@ -31,10 +33,10 @@ export function SWRDevtoolsPanel({ theme }: SWRDevtoolsPanelProps = {}): ReactEl
 
 function InlinePanel(props: SWRDevtoolsPanelProps): ReactElement {
   const { theme, onThemeChange } = useThemeChoice(props.theme);
-  const view = useCacheView();
+  const caches = useDevtoolsCaches();
   return (
     <ThemeScope theme={theme}>
-      <Panel view={view} theme={theme} onThemeChange={onThemeChange} />
+      <Panel caches={caches} theme={theme} onThemeChange={onThemeChange} />
     </ThemeScope>
   );
 }

@@ -1,6 +1,6 @@
 # swr-devtools-react: Specification
 
-Status: draft · Last updated: 2026-12-07
+Status: draft · Last updated: 2026-12-08
 
 ## 1. Problem
 
@@ -41,6 +41,7 @@ Developers building React apps with SWR v2, in Vite/React or Next.js (App Router
 | Forced states      | Write through SWR's setter (`createCacheHelper`); hold with a parked request in SWR's request table | Public `mutate` can't write `error` or `isLoading`, and `cache.set` doesn't re-render hooks. Without the hold, the next focus, poll or hook mount refetches and ends the state. While forced, the panel's `cache.set` wrapper keeps the forced fields on every write to the key, so a late response from an overlapping request can't end it. Disabled while the key is validating. Restore, or the panel's cleanup when something else ends the hold, writes back what SWR would be showing without the panel: the pre-force snapshot plus any writes made while forced, with no fetch. Known limit: a write that sets a field to its forced value is missed, e.g. clearing an existing error while loading is forced, so restore shows the old error with the new data. Decided in #22, see [docs/spikes/trigger-states.md](spikes/trigger-states.md). |
 | Docs site          | Starlight (Astro) in `apps/docs`, at `swr-devtools-react.theflyer1983.dev`                          | Mostly written docs with live panel demos as `client:only` React islands. Production deploys with releases that become npm `latest`; `main` deploys to `next.swr-devtools-react.theflyer1983.dev`. Decided in #30 after the #63 spike.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | TanStack plugin    | A `swr-devtools-react/tanstack` subpath export, not a separate package                              | `swrDevtoolsPlugin()` returns a plain `{ id, name, render }` object typed in this package, so it adds no dependency on `@tanstack/react-devtools`. It renders `<SWRDevtoolsPanel />` with TanStack's theme, has to match the panel's version anyway, and ships with the same release, npm trusted publisher and production no-op as the main entry. A separate package would need its own release flow for about 30 lines. TanStack renders plugins in a portal, so `<SWRConfig>` context still reaches the panel. Closing the plugin's tab leaves the panel mounted, so forced states hold until the tab reopens and remounts it. Decided in #20.                                                                                                                                                                                                       |
+| Multiple caches    | Opt-in `<SWRDevtoolsCache name>` inside each other `<SWRConfig provider>`; a switcher in the header | SWR can't list its caches: its state is a `WeakMap`, and its devtools middleware hook (`window.__SWR_DEVTOOLS_USE__`) is read when `swr` loads, before this package can set it. So each extra cache registers its `useSWRConfig()` in a module-level registry, and the panel lists its own nearest cache first. The devtools watch every listed cache while mounted, not only the shown one, so ages stay right and a forced key stays forced after switching. Store subscriptions are shared, and forced keys are restored only when the last subscriber leaves. Decided in #25.                                                                                                                                                                                                                                                                        |
 
 ## 5. Package structure
 
@@ -74,7 +75,7 @@ import { SWRDevtools } from 'swr-devtools-react';
 ```
 
 - The panel uses the cache of the nearest `<SWRConfig>`, through `useSWRConfig()`. Without an `<SWRConfig>`, that's SWR's default global cache, so `<SWRDevtools />` can go anywhere in the tree.
-- Apps with several `<SWRConfig provider>`s get the nearest one only in the MVP. Choosing between caches is #25.
+- (v0.3, #25) Apps with several `<SWRConfig provider>`s add `<SWRDevtoolsCache name="…" />` inside each other provider, and a switcher in the panel's header picks the cache (see §4).
 - Live updates and hook counts need no setup (see §4).
 
 ## 6. MVP (v0.1) features
@@ -139,7 +140,7 @@ Milestones are releases we've committed to. Ideas that aren't committed stay in 
 **v0.3: TanStack plugin and deeper inspection**
 
 - TanStack Devtools plugin (#20, `swr-devtools-react/tanstack`, see §4)
-- Multiple SWR caches (#25)
+- Multiple SWR caches (#25): `<SWRDevtoolsCache name>` registers the nearest `<SWRConfig>`'s cache, and the panel header gets a switcher once there's more than one (see §4).
 - Trigger loading / trigger error states (#23). The #22 spike confirmed hooks re-render correctly, including Suspense, infinite and subscription hooks (see §4). Toggles in the key's details, with Restore. Disabled while the key is validating and for keys with no mounted hook; subscription keys get Trigger error only; hidden in polling mode or when SWR's request table isn't the expected shape. Edit, Delete and Clear all restore the key first, and unmounting the devtools restores every forced key.
 
 **Backlog**
@@ -165,5 +166,5 @@ Milestones are releases we've committed to. Ideas that aren't committed stay in 
 
 1. ~~**Live updates:** how to observe cache changes.~~ **Resolved (#5):** wrap `set`/`delete` on the existing cache object, with polling as a fallback. See §4 and [docs/spikes/cache-observation.md](spikes/cache-observation.md).
 2. ~~**Setup API:** can `<SWRDevtools />` work just by being placed inside `<SWRConfig>`?~~ **Resolved (#6):** yes. See §5, Setup. Observer counts don't need middleware either (#21).
-3. ~~**Multiple SWR caches:** support in MVP or later?~~ **Resolved (#6):** the MVP inspects the nearest `<SWRConfig>` only. Choosing between caches is #25.
+3. ~~**Multiple SWR caches:** support in MVP or later?~~ **Resolved (#6):** the MVP inspects the nearest `<SWRConfig>` only. Choosing between caches came in v0.3 (#25, see §4).
 4. **Edit-data UX:** raw JSON textarea for MVP, or a proper inline JSON editor?

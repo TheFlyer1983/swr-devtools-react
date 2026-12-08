@@ -1,65 +1,13 @@
-import {
-  canForceState,
-  createCacheActions,
-  createCacheStore,
-  filterEntries,
-  sortEntries,
-  type CacheActions,
-  type CacheEntry,
-  type CacheObserverMode,
-  type SortBy
-} from '@swr-devtools-react/core';
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactElement
-} from 'react';
-import { useSWRConfig } from 'swr';
+import { filterEntries, sortEntries, type SortBy } from '@swr-devtools-react/core';
+import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from 'react';
+import type { DevtoolsCaches } from './caches.ts';
 import { KeyDetail } from './key-detail.tsx';
 import { KeyList } from './key-list.tsx';
 import { THEMES, type Theme } from './storage.ts';
 
-/** The live cache, and the actions on it, as the panel shows them. */
-export interface CacheView {
-  entries: CacheEntry[];
-  mode: CacheObserverMode;
-  actions: CacheActions;
-  /**
-   * Whether keys can be forced into loading or error states. False when
-   * observing has fallen back to polling, since there's no `cache.set`
-   * wrapper to hold the state, or SWR's state isn't the expected shape.
-   */
-  canForce: boolean;
-}
-
-/**
- * Watches the nearest SWR cache for as long as the calling component is
- * mounted.
- *
- * SWR doesn't record when data changed, so the reader times changes itself
- * and can only time what it sees. Call this where it lives as long as
- * `<SWRDevtools />`, not inside the panel, so ages are right when the panel
- * opens, the way TanStack Query Devtools shows them. Watching a closed panel
- * is cheap: a wrapped `cache.set` and a batched re-read.
- */
-export function useCacheView(): CacheView {
-  const config = useSWRConfig();
-  const { cache } = config;
-  // Creating the store only reads the cache; the patch is installed when
-  // useSyncExternalStore subscribes, after React commits.
-  const store = useMemo(() => createCacheStore(cache), [cache]);
-  const entries = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-  const actions = useMemo(() => createCacheActions(config), [config]);
-  const mode = store.getMode();
-  return { entries, mode, actions, canForce: mode === 'patch' && canForceState(cache) };
-}
-
 export interface PanelProps {
-  view: CacheView;
+  /** From `useDevtoolsCaches()`. A switcher shows when there's more than one cache. */
+  caches: DevtoolsCaches;
   /** Shows a close button in the header. The floating panel passes it. */
   onClose?: () => void;
   theme?: Theme;
@@ -80,11 +28,12 @@ const THEME_NAMES: Record<Theme, string> = { system: 'System', light: 'Light', d
  * once a key is selected, its details.
  */
 export function Panel({
-  view,
+  caches,
   onClose,
   theme = 'system',
   onThemeChange
 }: PanelProps): ReactElement {
+  const { view, choices, selectedId, select } = caches;
   const { entries, mode, actions, canForce } = view;
   // Sorting by key by default keeps rows still while keys revalidate.
   const [sortBy, setSortBy] = useState<SortBy>('key');
@@ -98,6 +47,13 @@ export function Panel({
   // list doesn't close the details. A deleted key's details close; they come
   // back if the key does.
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // Another cache's key with the same name is a different entry, so switching
+  // caches closes the details.
+  const [shownCacheId, setShownCacheId] = useState(selectedId);
+  if (shownCacheId !== selectedId) {
+    setShownCacheId(selectedId);
+    setSelectedKey(null);
+  }
   const selected = entries.find((entry) => entry.key === selectedKey);
   const sortId = useId();
 
@@ -105,6 +61,20 @@ export function Panel({
     <div className="panel-content">
       <header className="header">
         <span className="title">SWR Devtools</span>
+        {choices.length > 1 && (
+          <select
+            className="cache-select"
+            aria-label="Cache"
+            value={selectedId}
+            onChange={(event) => select(event.target.value)}
+          >
+            {choices.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
         <span className="mode">
           {isFiltered ? `${visible.length} of ${entries.length}` : entries.length} keys ({mode})
         </span>
@@ -125,7 +95,8 @@ export function Panel({
               ))}
             </select>
           )}
-          <ClearAll onConfirm={() => void actions.clearAll()} />
+          {/* Keyed so a confirmation started on one cache can't clear another. */}
+          <ClearAll key={selectedId} onConfirm={() => void actions.clearAll()} />
           {onClose && (
             <button type="button" aria-label="Close SWR Devtools" onClick={onClose}>
               Close

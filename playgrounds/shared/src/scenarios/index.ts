@@ -3,6 +3,7 @@ import { ErrorScenario } from './ErrorScenario.tsx';
 import { FeedScenario } from './FeedScenario.tsx';
 import { PostsScenario } from './PostsScenario.tsx';
 import { SearchScenario } from './SearchScenario.tsx';
+import { SeparateCacheScenario } from './SeparateCacheScenario.tsx';
 import { SlowScenario } from './SlowScenario.tsx';
 import { TickerScenario } from './TickerScenario.tsx';
 import { UserScenario } from './UserScenario.tsx';
@@ -20,5 +21,6 @@ export const scenarios: Scenario[] = [
   { id: 'posts', label: 'Array key', Component: PostsScenario },
   { id: 'search', label: 'Object key', Component: SearchScenario },
   { id: 'feed', label: 'useSWRInfinite', Component: FeedScenario },
-  { id: 'ticker', label: 'useSWRSubscription', Component: TickerScenario }
+  { id: 'ticker', label: 'useSWRSubscription', Component: TickerScenario },
+  { id: 'separate-cache', label: 'Separate cache', Component: SeparateCacheScenario }
 ];
