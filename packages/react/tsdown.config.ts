@@ -1,7 +1,7 @@
 import { defineConfig, type UserConfig } from 'tsdown';
 
 const config: UserConfig = defineConfig({
-  entry: ['src/index.ts', 'src/production.ts', 'src/tanstack.tsx'],
+  entry: ['src/index.ts', 'src/production.ts', 'src/tanstack.ts'],
   format: 'esm',
   platform: 'browser',
   // Keep `process.env.NODE_ENV` as is, for the app's bundler to replace. The

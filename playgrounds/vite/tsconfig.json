@@ -9,7 +9,7 @@
     // so typechecking doesn't depend on `pnpm build` having run first.
     "paths": {
       "swr-devtools-react": ["../../packages/react/src/index.ts"],
-      "swr-devtools-react/tanstack": ["../../packages/react/src/tanstack.tsx"]
+      "swr-devtools-react/tanstack": ["../../packages/react/src/tanstack.ts"]
     }
   },
   "include": ["src", "mock-api.ts", "vite.config.ts"]

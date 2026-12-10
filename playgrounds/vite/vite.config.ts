@@ -14,7 +14,7 @@ export default defineConfig({
     alias: [
       { find: /^swr-devtools-react$/, replacement: source('index.ts') },
       { find: /^swr-devtools-react\/production$/, replacement: source('production.ts') },
-      { find: /^swr-devtools-react\/tanstack$/, replacement: source('tanstack.tsx') }
+      { find: /^swr-devtools-react\/tanstack$/, replacement: source('tanstack.ts') }
     ]
   },
   build: {

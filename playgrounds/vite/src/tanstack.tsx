@@ -4,7 +4,7 @@ import '@swr-devtools-react/playground-shared/styles.css';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SWRConfig } from 'swr';
-import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+import { swrDevtoolsPlugin } from 'swr-devtools-react';
 import { Nav } from './nav.tsx';
 
 // <TanStackDevtools /> has no production check of its own. The import() has
