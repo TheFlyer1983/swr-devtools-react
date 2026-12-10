@@ -8,9 +8,9 @@ The package has two entry points with the same exports:
 - `swr-devtools-react` renders nothing in production builds. Use it by default.
 - `swr-devtools-react/production` always renders. See [Forcing it on](/production/#forcing-it-on-eg-staging).
 
-A third, `swr-devtools-react/tanstack`, has the [TanStack Devtools plugin](#swrdevtoolsplugin).
+A third, `swr-devtools-react/tanstack`, exports only the [TanStack Devtools plugin](#swrdevtoolsplugin), the same one as the main entry. It's kept for apps that imported the plugin from there before 0.3.1.
 
-Both components must be inside the `<SWRConfig>` whose cache you want to see, or anywhere if your app has no `<SWRConfig>`. Add [`<SWRDevtoolsCache />`](#swrdevtoolscache-) to see other caches.
+The components must be inside the `<SWRConfig>` whose cache you want to see, or anywhere if your app has no `<SWRConfig>`. Add [`<SWRDevtoolsCache />`](#swrdevtoolscache-) to see other caches.
 
 ## `<SWRDevtools />`
 
@@ -65,11 +65,11 @@ The switcher appears in the panel's header once there's more than one cache, and
 
 ## `swrDevtoolsPlugin()`
 
-From `swr-devtools-react/tanstack`. Returns a plugin for `<TanStackDevtools plugins>`: `{ id: 'swr', name: 'SWR', render }`, where `render` shows `<SWRDevtoolsPanel />` with TanStack Devtools' theme. It takes no arguments. Spread the result to set other plugin options. Like the main entry, the panel renders nothing in production builds. See [TanStack Devtools](/tanstack-devtools/).
+Returns a plugin for `<TanStackDevtools plugins>`: `{ id: 'swr', name: 'SWR', render }`, where `render` shows `<SWRDevtoolsPanel />` with TanStack Devtools' theme. It takes no arguments. Spread the result to set other plugin options. From `swr-devtools-react`, the plugin's tab renders nothing in production builds; from `swr-devtools-react/production`, it always renders. See [TanStack Devtools](/tanstack-devtools/).
 
 ```tsx
 import { TanStackDevtools } from '@tanstack/react-devtools';
-import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+import { swrDevtoolsPlugin } from 'swr-devtools-react';
 
 <SWRConfig value={{ fetcher }}>
   <App />
@@ -94,6 +94,7 @@ If your app or devtools host already has a theme setting, pass `theme` to use it
 | `SWRDevtoolsProps`      | The props of `<SWRDevtools />`, above.                               |
 | `SWRDevtoolsPanelProps` | The props of `<SWRDevtoolsPanel />`, above.                          |
 | `SWRDevtoolsCacheProps` | The props of `<SWRDevtoolsCache />`, above.                          |
+| `SWRDevtoolsPlugin`     | What `swrDevtoolsPlugin()` returns, above.                           |
 | `ButtonPosition`        | `'top-left'` \| `'top-right'` \| `'bottom-left'` \| `'bottom-right'` |
 | `PanelPosition`         | `'bottom'` \| `'right'`                                              |
 | `Theme`                 | `'system'` \| `'light'` \| `'dark'`                                  |
@@ -104,9 +105,8 @@ import type {
   PanelPosition,
   SWRDevtoolsCacheProps,
   SWRDevtoolsPanelProps,
+  SWRDevtoolsPlugin,
   SWRDevtoolsProps,
   Theme
 } from 'swr-devtools-react';
 ```
-
-`swr-devtools-react/tanstack` also exports `SWRDevtoolsPlugin`, the type `swrDevtoolsPlugin()` returns.

@@ -1,10 +1,12 @@
 import type { ReactElement } from 'react';
 import * as devtools from './production.ts';
+import { createPlugin, type SWRDevtoolsPlugin } from './tanstack-plugin.tsx';
 
 export type { ButtonPosition, SWRDevtoolsProps } from './swr-devtools.tsx';
 export type { SWRDevtoolsCacheProps } from './swr-devtools-cache.tsx';
 export type { SWRDevtoolsPanelProps } from './swr-devtools-panel.tsx';
 export type { PanelPosition, Theme } from './storage.ts';
+export type { SWRDevtoolsPlugin, TanStackPluginProps } from './tanstack-plugin.tsx';
 
 // Bundlers replace `process.env.NODE_ENV` at build time, so in a production
 // build the real components become unreachable and are tree-shaken out. Import
@@ -38,3 +40,16 @@ export const SWRDevtoolsPanel: typeof devtools.SWRDevtoolsPanel = isProduction
 export const SWRDevtoolsCache: typeof devtools.SWRDevtoolsCache = isProduction
   ? (): null => null
   : devtools.SWRDevtoolsCache;
+
+/**
+ * The SWR panel as a TanStack Devtools plugin, in a tab named "SWR". It
+ * follows TanStack Devtools' theme. Render `<TanStackDevtools />` inside the
+ * app's `<SWRConfig>`: TanStack renders plugins in a portal, so the panel
+ * still sees that config's cache.
+ *
+ * The plugin's tab renders nothing when `NODE_ENV` is `production`; import
+ * from `swr-devtools-react/production` to force it on.
+ */
+export function swrDevtoolsPlugin(): SWRDevtoolsPlugin {
+  return createPlugin(SWRDevtoolsPanel);
+}

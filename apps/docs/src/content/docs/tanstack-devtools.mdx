@@ -18,7 +18,7 @@ Then pass `swrDevtoolsPlugin()` to `<TanStackDevtools />`, and render it inside 
 ```tsx
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import { SWRConfig } from 'swr';
-import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+import { swrDevtoolsPlugin } from 'swr-devtools-react';
 
 export function Root() {
   return (
@@ -39,6 +39,8 @@ TanStack Devtools renders plugins in a portal, so React context still reaches th
 ```
 
 The panel uses TanStack Devtools' theme setting and hides its own theme picker, so the two can't disagree.
+
+Before 0.3.1, `swrDevtoolsPlugin` was only exported from `swr-devtools-react/tanstack`. That import still works and gives you the same plugin.
 
 ## Closing the tab
 
@@ -79,7 +81,7 @@ Once it's in `plugins`, every `vite build` removes TanStack Devtools from your c
 'use client';
 
 import { lazy, Suspense } from 'react';
-import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+import { swrDevtoolsPlugin } from 'swr-devtools-react';
 
 const TanStackDevtools =
   process.env.NODE_ENV === 'development'
@@ -108,31 +110,33 @@ Render `<Devtools />` inside your `<SWRConfig>`. `'use client'` is for the Next.
 
 ### Staging
 
-To keep the panel on for staging, render `<SWRDevtoolsPanel />` from `swr-devtools-react/production` in the plugin instead, behind a build-time flag. [Forcing it on](/production/#forcing-it-on-eg-staging) explains why the flag and the `import()` have to look like this:
+To keep the panel on for staging, use the plugin from `swr-devtools-react/production`, which always renders. TanStack Devtools has to be in the staging build too, or there's no SWR tab to show the panel in. So load both behind one build-time check, development or your staging flag. [Forcing it on](/production/#forcing-it-on-eg-staging) explains why the check and the `import()` have to look like this:
 
 ```tsx
-import { lazy, Suspense } from 'react';
-import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+'use client';
 
-const ProductionPanel =
-  import.meta.env.VITE_ENABLE_SWR_DEVTOOLS === 'true'
-    ? lazy(() =>
-        import('swr-devtools-react/production').then((module) => ({
-          default: module.SWRDevtoolsPanel
-        }))
-      )
+import { lazy, Suspense } from 'react';
+
+const TanStackWithSWR =
+  process.env.NODE_ENV === 'development' || import.meta.env.VITE_ENABLE_SWR_DEVTOOLS === 'true'
+    ? lazy(async () => {
+        const [{ TanStackDevtools }, { swrDevtoolsPlugin }] = await Promise.all([
+          import('@tanstack/react-devtools'),
+          import('swr-devtools-react/production')
+        ]);
+        const plugins = [swrDevtoolsPlugin()];
+        return { default: () => <TanStackDevtools plugins={plugins} /> };
+      })
     : null;
 
-export const swrPlugin = ProductionPanel
-  ? {
-      ...swrDevtoolsPlugin(),
-      render: (_el: HTMLElement, { theme }: { theme: 'light' | 'dark' }) => (
-        <Suspense fallback={null}>
-          <ProductionPanel theme={theme} />
-        </Suspense>
-      )
-    }
-  : swrDevtoolsPlugin();
+export function Devtools() {
+  if (!TanStackWithSWR) return null;
+  return (
+    <Suspense fallback={null}>
+      <TanStackWithSWR />
+    </Suspense>
+  );
+}
 ```
 
-Pass `swrPlugin` to `<TanStackDevtools plugins>`. TanStack Devtools has to be in the staging build too, or there's no SWR tab to show the panel in. If you use `@tanstack/devtools-vite`, pass `devtools({ removeDevtoolsOnBuild: false })` for that build. If you gate TanStack Devtools on `NODE_ENV` as above, gate it on the same flag instead.
+This replaces the `<Devtools />` above. In Next.js, use a `NEXT_PUBLIC_` variable through `process.env` instead of `import.meta.env`. If you use `@tanstack/devtools-vite`, also pass `devtools({ removeDevtoolsOnBuild: false })` for the staging build, so it leaves TanStack Devtools in.

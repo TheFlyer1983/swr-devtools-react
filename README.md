@@ -128,7 +128,7 @@ If your app already uses [TanStack Devtools](https://tanstack.com/devtools), add
 ```tsx
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import { SWRConfig } from 'swr';
-import { swrDevtoolsPlugin } from 'swr-devtools-react/tanstack';
+import { swrDevtoolsPlugin } from 'swr-devtools-react';
 
 export function Root() {
   return (
@@ -140,7 +140,7 @@ export function Root() {
 }
 ```
 
-Render `<TanStackDevtools />` inside your `<SWRConfig>`. TanStack renders plugins in a portal, so the panel still sees the nearest `<SWRConfig>`'s cache, and the [cache switcher](#several-caches) works the same way. `swrDevtoolsPlugin()` returns `{ id: 'swr', name: 'SWR', render }`; spread it to set other plugin options, such as `{ ...swrDevtoolsPlugin(), defaultOpen: true }`.
+Render `<TanStackDevtools />` inside your `<SWRConfig>`. TanStack renders plugins in a portal, so the panel still sees the nearest `<SWRConfig>`'s cache, and the [cache switcher](#several-caches) works the same way. `swrDevtoolsPlugin()` returns `{ id: 'swr', name: 'SWR', render }`; spread it to set other plugin options, such as `{ ...swrDevtoolsPlugin(), defaultOpen: true }`. Before 0.3.1 the plugin was only exported from `swr-devtools-react/tanstack`, which still works.
 
 Like `<SWRDevtools />`, the panel renders nothing in production builds. `<TanStackDevtools />` has no production check of its own, so keep it out of production builds by adding `devtools()` from `@tanstack/devtools-vite` to your Vite config's `plugins`, which removes it on `vite build`, or with your own `NODE_ENV` check around a lazy `import()`.
 
