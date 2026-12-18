@@ -155,7 +155,7 @@ Pass `eventBusConfig` so `<TanStackDevtools>` connects to that plugin. Without `
 <TanStackDevtools eventBusConfig={{ connectToServerBus: true }} plugins={[]} />
 ```
 
-Open TanStack Devtools, open the Marketplace tab, and click Install Devtools on the SWR Devtools card. The Vite plugin installs `swr-devtools-react` and edits the file that renders `<TanStackDevtools>`:
+Open TanStack Devtools and open the Marketplace tab. The SWR Devtools card says Install Devtools when `swr-devtools-react` is not installed, and Add to Devtools when the package is already installed and the plugin is missing from `plugins`. Install Devtools installs the package and then edits the file that renders `<TanStackDevtools>`. Add to Devtools only edits that file:
 
 ```tsx
 import { swrDevtoolsPlugin } from 'swr-devtools-react';
@@ -176,10 +176,10 @@ Reload the page. The SWR tab lists your cache keys, and the card moves to Active
 
 ### Remove the plugin
 
-The Marketplace has no uninstall. Delete the `swrDevtoolsPlugin` import and the `swrDevtoolsPlugin()` call, then uninstall the package:
+The Marketplace has no uninstall. Delete the `swrDevtoolsPlugin` import and the `swrDevtoolsPlugin()` call. Uninstall the package only when nothing else imports it, such as `<SWRDevtools />` or `<SWRDevtoolsCache />`:
 
 ```bash
 npm uninstall swr-devtools-react
 ```
 
-Deleting only those lines leaves the package installed. The card then shows Add to Devtools, and clicking it writes the lines back.
+Leaving the package installed keeps the card on Add to Devtools, and clicking it writes the lines back.
