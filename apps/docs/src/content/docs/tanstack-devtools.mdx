@@ -149,10 +149,10 @@ The Marketplace reads your `package.json` through TanStack's Vite plugin, so set
 
 Add `devtools()` from `@tanstack/devtools-vite` to your Vite config, as in [Keeping TanStack Devtools out of production](#keeping-tanstack-devtools-out-of-production).
 
-Pass `eventBusConfig` so `<TanStackDevtools>` connects to that plugin. Without `connectToServerBus`, the Marketplace stays empty. The panel never asks the Vite plugin for `package.json`, so it can't tell which plugins you have.
+Add `eventBusConfig` to the `<TanStackDevtools>` element you already render, and leave the plugins already listed in `plugins`. `existingPlugin()` below stands in for those. Without `connectToServerBus`, the Marketplace stays empty. The panel never asks the Vite plugin for `package.json`, so it can't tell which plugins you have.
 
 ```tsx
-<TanStackDevtools eventBusConfig={{ connectToServerBus: true }} plugins={[]} />
+<TanStackDevtools eventBusConfig={{ connectToServerBus: true }} plugins={[existingPlugin()]} />
 ```
 
 Open TanStack Devtools and open the Marketplace tab. The SWR Devtools card says Install Devtools when `swr-devtools-react` is not installed, and Add to Devtools when the package is already installed and the plugin is missing from `plugins`. Install Devtools installs the package and then edits the file that renders `<TanStackDevtools>`. Add to Devtools only edits that file:
@@ -182,4 +182,4 @@ The Marketplace has no uninstall. Delete the `swrDevtoolsPlugin` import and the 
 npm uninstall swr-devtools-react
 ```
 
-Leaving the package installed keeps the card on Add to Devtools, and clicking it writes the lines back.
+Leaving the package installed keeps the card on Add to Devtools. Clicking it writes the lines back when the file has a static import and an inline `plugins` array. For a lazy `import()` or a `plugins` variable, add `swrDevtoolsPlugin()` by hand, as above.
