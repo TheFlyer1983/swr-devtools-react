@@ -160,10 +160,14 @@ Open TanStack Devtools, open the Marketplace tab, and click Install Devtools on 
 ```tsx
 import { swrDevtoolsPlugin } from 'swr-devtools-react';
 
-<TanStackDevtools
-  eventBusConfig={{ connectToServerBus: true }}
-  plugins={[swrDevtoolsPlugin()]}
-/>
+export function Root() {
+  return (
+    <TanStackDevtools
+      eventBusConfig={{ connectToServerBus: true }}
+      plugins={[swrDevtoolsPlugin()]}
+    />
+  );
+}
 ```
 
 That edit looks for a static `import { TanStackDevtools } from '@tanstack/react-devtools'` and an inline `plugins={[...]}` array. The Next.js example under [Production builds](#production-builds) uses a lazy `import()` and a `plugins` variable, so the button leaves that file alone. Add `swrDevtoolsPlugin()` by hand there.
