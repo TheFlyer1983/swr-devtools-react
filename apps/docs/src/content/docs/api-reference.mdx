@@ -65,7 +65,7 @@ The switcher appears in the panel's header once there's more than one cache, and
 
 ## `swrDevtoolsPlugin()`
 
-Returns a plugin for `<TanStackDevtools plugins>`: `{ id: 'swr', name: 'SWR', render }`, where `render` shows `<SWRDevtoolsPanel />` with TanStack Devtools' theme. It takes no arguments. Spread the result to set other plugin options. From `swr-devtools-react`, the plugin's tab renders nothing in production builds; from `swr-devtools-react/production`, it always renders. See [TanStack Devtools](/tanstack-devtools/).
+Returns a plugin for `<TanStackDevtools plugins>`: `{ id: 'swr', name: 'SWR', render }`, where `render` shows `<SWRDevtoolsPanel />` with TanStack Devtools' theme. It takes no arguments. Spread the result to set other plugin options. From `swr-devtools-react`, the plugin's tab renders nothing in production builds; from `swr-devtools-react/production`, it always renders. TanStack Devtools' Marketplace can add this call for you. See [TanStack Devtools](/tanstack-devtools/#install-from-the-marketplace).
 
 ```tsx
 import { TanStackDevtools } from '@tanstack/react-devtools';

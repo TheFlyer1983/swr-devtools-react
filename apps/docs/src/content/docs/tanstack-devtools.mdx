@@ -140,3 +140,42 @@ export function Devtools() {
 ```
 
 This replaces the `<Devtools />` above. In Next.js, use a `NEXT_PUBLIC_` variable through `process.env` instead of `import.meta.env`. If you use `@tanstack/devtools-vite`, also pass `devtools({ removeDevtoolsOnBuild: false })` for the staging build, so it leaves TanStack Devtools in.
+
+## Install from the Marketplace
+
+`@tanstack/react-devtools` 0.10.17 depends on `@tanstack/devtools` 0.17.2, which lists this package in TanStack Devtools' Marketplace. Update `@tanstack/react-devtools` to 0.10.17 or newer if the SWR Devtools card is missing.
+
+The Marketplace reads your `package.json` through TanStack's Vite plugin, so set both of these up first.
+
+Add `devtools()` from `@tanstack/devtools-vite` to your Vite config, as in [Keeping TanStack Devtools out of production](#keeping-tanstack-devtools-out-of-production).
+
+Pass `eventBusConfig` so `<TanStackDevtools>` connects to that plugin. Without `connectToServerBus`, the Marketplace stays empty. The panel never asks the Vite plugin for `package.json`, so it can't tell which plugins you have.
+
+```tsx
+<TanStackDevtools eventBusConfig={{ connectToServerBus: true }} plugins={[]} />
+```
+
+Open TanStack Devtools, open the Marketplace tab, and click Install Devtools on the SWR Devtools card. The Vite plugin installs `swr-devtools-react` and edits the file that renders `<TanStackDevtools>`:
+
+```tsx
+import { swrDevtoolsPlugin } from 'swr-devtools-react';
+
+<TanStackDevtools
+  eventBusConfig={{ connectToServerBus: true }}
+  plugins={[swrDevtoolsPlugin()]}
+/>
+```
+
+That edit looks for a static `import { TanStackDevtools } from '@tanstack/react-devtools'` and an inline `plugins={[...]}` array. The Next.js example under [Production builds](#production-builds) uses a lazy `import()` and a `plugins` variable, so the button leaves that file alone. Add `swrDevtoolsPlugin()` by hand there.
+
+Reload the page. The SWR tab lists your cache keys, and the card moves to Active Plugins.
+
+### Remove the plugin
+
+The Marketplace has no uninstall. Delete the `swrDevtoolsPlugin` import and the `swrDevtoolsPlugin()` call, then uninstall the package:
+
+```bash
+npm uninstall swr-devtools-react
+```
+
+Deleting only those lines leaves the package installed. The card then shows Add to Devtools, and clicking it writes the lines back.
