@@ -146,7 +146,7 @@ Like `<SWRDevtools />`, the panel renders nothing in production builds. `<TanSta
 
 Closing the SWR tab hides the panel but leaves it running, so a key you forced into a loading or error state stays forced until you reopen the tab.
 
-The [TanStack Devtools guide](https://swr-devtools-react.theflyer1983.dev/tanstack-devtools/) has the `NODE_ENV` example, the Next.js Pages Router caveat and keeping the plugin on for staging.
+The [TanStack Devtools guide](https://swr-devtools-react.theflyer1983.dev/tanstack-devtools/) has the `NODE_ENV` example, the Next.js Pages Router caveat, keeping the plugin on for staging, and installing or removing the plugin from TanStack Devtools' Marketplace.
 
 ## Next.js
 
