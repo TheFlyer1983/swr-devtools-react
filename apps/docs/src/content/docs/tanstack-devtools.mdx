@@ -155,7 +155,7 @@ Add `eventBusConfig` to the `<TanStackDevtools>` element you already render, and
 <TanStackDevtools eventBusConfig={{ connectToServerBus: true }} plugins={[existingPlugin()]} />
 ```
 
-Open TanStack Devtools and open the Marketplace tab. The SWR Devtools card says Install Devtools when `swr-devtools-react` is not installed, and Add to Devtools when the package is already installed and the plugin is missing from `plugins`. Install Devtools installs the current release and then edits the file that renders `<TanStackDevtools>`. Add to Devtools only edits that file:
+Open TanStack Devtools and open the Marketplace tab. The SWR Devtools card says Install Devtools when `swr-devtools-react` is not installed, and Add to Devtools when the package is already installed and the plugin is missing from `plugins`. Install Devtools installs the current release and then tries to edit a file. Add to Devtools only tries to edit a file:
 
 ```tsx
 import { swrDevtoolsPlugin } from 'swr-devtools-react';
@@ -172,7 +172,7 @@ export function Root() {
 
 Upgrade `swr-devtools-react` to 0.3.1 or newer before you click Add to Devtools, or before you add that import by hand. Add to Devtools leaves the installed version as it is, and 0.3.0 does not export `swrDevtoolsPlugin` from `swr-devtools-react`, so the import fails to load. Install Devtools installs the current release, which has the export.
 
-That edit looks for a static `import { TanStackDevtools } from '@tanstack/react-devtools'` and an inline `plugins={[...]}` array. The Next.js example under [Production builds](#production-builds) uses a lazy `import()` and a `plugins` variable, so the button leaves that file alone. Add `swrDevtoolsPlugin()` by hand there.
+The Vite plugin records the first module it transforms that imports a TanStack Devtools package, and that is the file it edits. The edit needs a static `import { TanStackDevtools } from '@tanstack/react-devtools'` and an inline `plugins={[...]}` array in that file. When another module was transformed first, or the recorded file has no `<TanStackDevtools>` element, the button changes nothing. The Next.js example under [Production builds](#production-builds) uses a lazy `import()` and a `plugins` variable, so the button leaves that file alone too. Open the file that renders `<TanStackDevtools>` and add `swrDevtoolsPlugin()` by hand if the import is missing.
 
 Reload the page. The SWR tab lists your cache keys, and the card moves to Active Plugins.
 
@@ -184,4 +184,4 @@ The Marketplace has no uninstall. Delete the `swrDevtoolsPlugin` import and the 
 npm uninstall swr-devtools-react
 ```
 
-Leaving the package installed keeps the card on Add to Devtools. Upgrade to 0.3.1 or newer before clicking it. Clicking it writes the lines back when the file has a static import and an inline `plugins` array. For a lazy `import()` or a `plugins` variable, add `swrDevtoolsPlugin()` by hand, as above.
+Leaving the package installed keeps the card on Add to Devtools. Upgrade to 0.3.1 or newer before clicking it. Clicking it writes the lines back into the same recorded file when that file has a static import and an inline `plugins` array. Otherwise add `swrDevtoolsPlugin()` by hand, as above.
