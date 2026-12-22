@@ -1,5 +1,11 @@
 # swr-devtools-react
 
+## 0.3.2
+
+### Patch Changes
+
+- f26428f: The TanStack guide now explains installing the plugin from TanStack Devtools' Marketplace, and removing it. The Marketplace needs `@tanstack/devtools-vite` and `eventBusConfig={{ connectToServerBus: true }}` on `<TanStackDevtools>`, and it has no uninstall. The package itself is unchanged.
+
 ## 0.3.1
 
 ### Patch Changes
