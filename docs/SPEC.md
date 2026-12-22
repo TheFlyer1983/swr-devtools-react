@@ -143,6 +143,16 @@ Milestones are releases we've committed to. Ideas that aren't committed stay in 
 - Multiple SWR caches (#25): `<SWRDevtoolsCache name>` registers the nearest `<SWRConfig>`'s cache, and the panel header gets a switcher once there's more than one (see §4).
 - Trigger loading / trigger error states (#23). The #22 spike confirmed hooks re-render correctly, including Suspense, infinite and subscription hooks (see §4). Toggles in the key's details, with Restore. Disabled while the key is validating and for keys with no mounted hook; subscription keys get Trigger error only; hidden in polling mode or when SWR's request table isn't the expected shape. Edit, Delete and Clear all restore the key first. When the last devtools instance watching a cache unmounts, every key forced in that cache is restored.
 
+**v0.4: Large caches and the landing page**
+
+- Filter chips for status, kind and unused, alongside the text filter (#109)
+- Group keys by path, as a tree (#110)
+- Revalidate or delete the keys matching the current filter (#111). With no filter, this covers revalidating every key (#42).
+- Copy a key, its data, or a `mutate` snippet from the detail view (#112)
+- Keyboard shortcut to toggle the panel (#114)
+- Spike: deep mode via SWR's global devtools middleware (#89). A written decision only; the features that depend on it stay in the backlog.
+- Docs: new landing page (#132 spike, then #131), release badge (#115) and star count (#117) in the header, and roadmap links that work (#116)
+
 **Backlog**
 
 - Mutations tab (`useSWRMutation`, #26)
@@ -150,7 +160,6 @@ Milestones are releases we've committed to. Ideas that aren't committed stay in 
 - Vite DevTools adapter (#28)
 - Open panel in a separate window (#29)
 - Drag the toggle button along the screen edge (#40)
-- Revalidate all keys (#42)
 
 ## 8. Tooling (proposed)
 
