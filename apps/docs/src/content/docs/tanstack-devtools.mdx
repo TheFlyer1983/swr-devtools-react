@@ -140,3 +140,48 @@ export function Devtools() {
 ```
 
 This replaces the `<Devtools />` above. In Next.js, use a `NEXT_PUBLIC_` variable through `process.env` instead of `import.meta.env`. If you use `@tanstack/devtools-vite`, also pass `devtools({ removeDevtoolsOnBuild: false })` for the staging build, so it leaves TanStack Devtools in.
+
+## Install from the Marketplace
+
+`@tanstack/react-devtools` 0.10.17 depends on `@tanstack/devtools` 0.17.2, which lists this package in TanStack Devtools' Marketplace. Update `@tanstack/react-devtools` to 0.10.17 or newer if the SWR Devtools card is missing.
+
+The Marketplace reads your `package.json` through TanStack's Vite plugin, so set both of these up first.
+
+Add `devtools()` from `@tanstack/devtools-vite` to your Vite config, as in [Keeping TanStack Devtools out of production](#keeping-tanstack-devtools-out-of-production).
+
+Add `eventBusConfig` to the `<TanStackDevtools>` element you already render, and leave the plugins already listed in `plugins`. `existingPlugin()` below stands in for those. Without `connectToServerBus`, the Marketplace stays empty. The panel never asks the Vite plugin for `package.json`, so it can't tell which plugins you have.
+
+```tsx
+<TanStackDevtools eventBusConfig={{ connectToServerBus: true }} plugins={[existingPlugin()]} />
+```
+
+Open TanStack Devtools and open the Marketplace tab. The SWR Devtools card says Install Devtools when `swr-devtools-react` is not installed, and Add to Devtools when the package is already installed and the plugin is missing from `plugins`. Install Devtools installs the current release and then tries to edit a file. Add to Devtools only tries to edit a file:
+
+```tsx
+import { swrDevtoolsPlugin } from 'swr-devtools-react';
+
+export function Root() {
+  return (
+    <TanStackDevtools
+      eventBusConfig={{ connectToServerBus: true }}
+      plugins={[swrDevtoolsPlugin()]}
+    />
+  );
+}
+```
+
+Upgrade `swr-devtools-react` to 0.3.1 or newer before you click Add to Devtools, or before you add that import by hand. Add to Devtools leaves the installed version as it is, and 0.3.0 does not export `swrDevtoolsPlugin` from `swr-devtools-react`, so the import fails to load. Install Devtools installs the current release, which has the export.
+
+The Vite plugin records the first module it transforms that imports a TanStack Devtools package, and that is the file it edits. The edit needs a static `import { TanStackDevtools } from '@tanstack/react-devtools'` and an inline `plugins={[...]}` array in that file. When two files render `<TanStackDevtools>`, the button edits whichever Vite transformed first. Check that file after you click, and delete `swrDevtoolsPlugin()` from it if that was the wrong component. Delete the `swrDevtoolsPlugin` import too when nothing else in that file uses it. When the recorded file has no `<TanStackDevtools>` element, the button changes nothing. The Next.js example under [Production builds](#production-builds) uses a lazy `import()` and a `plugins` variable, so the button leaves that file alone too. In the file that renders `<TanStackDevtools>`, add `swrDevtoolsPlugin()` to `plugins` when the call is missing, and add the import when that is missing too.
+
+Reload the page. The SWR tab lists your cache keys, and the card moves to Active Plugins.
+
+### Remove the plugin
+
+The Marketplace has no uninstall. Delete the `swrDevtoolsPlugin` import and the `swrDevtoolsPlugin()` call. Uninstall the package only when nothing else imports it, such as `<SWRDevtools />` or `<SWRDevtoolsCache />`:
+
+```bash
+npm uninstall swr-devtools-react
+```
+
+Leaving the package installed keeps the card on Add to Devtools. Upgrade to 0.3.1 or newer before clicking it. Clicking it writes the lines back into the same recorded file when that file has a static import and an inline `plugins` array. Otherwise add the `swrDevtoolsPlugin()` call by hand, and the import if it is missing, as above.
