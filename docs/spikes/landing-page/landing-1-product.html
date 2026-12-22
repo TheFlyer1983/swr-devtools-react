@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>SWR Devtools for React</title>
+<style>
+  :root {
+    --bg: #0b0d10; --bg2: #11151a; --line: #1f2630; --text: #e6edf3; --muted: #8b98a7;
+    --accent: #2dd4bf; --accent2: #60a5fa; --ok: #22c55e; --err: #f43f5e; --warn: #f59e0b;
+    --win: #0f1318; --win-bar: #161b22; --dot: #2a313b; --row: #0c1014; --pill: rgba(255,255,255,.03);
+    --c-k: #c084fc; --c-s: #86efac; --c-t: #60a5fa;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f7f9fb; --bg2: #ffffff; --line: #e3e8ee; --text: #0b1220; --muted: #5a6778;
+      --accent: #0d9488; --accent2: #2563eb; --ok: #15803d; --err: #be123c; --warn: #b45309;
+      --win: #ffffff; --win-bar: #f1f4f7; --dot: #d5dbe2; --row: #f7f9fb; --pill: #ffffff;
+      --c-k: #7c3aed; --c-s: #047857; --c-t: #1d4ed8;
+    }
+    .glow { opacity: .7; }
+    .shot { box-shadow: 0 40px 100px -40px rgba(13,148,136,.45); }
+  }
+  .crop.dark-img { aspect-ratio: 1440 / 620; }
+  @media (prefers-color-scheme: dark) { .light-only { display: none !important; } }
+  @media (prefers-color-scheme: light) { .dark-only { display: none !important; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  code, pre, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+
+  /* nav */
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; }
+  .logo-mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #04201c;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+  .nav-links { display: flex; gap: 28px; color: var(--muted); font-size: 15px; align-items: center; }
+  .nav-links .gh { border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; color: var(--text); }
+
+  /* hero */
+  .hero { position: relative; text-align: center; padding: 72px 0 0; }
+  .glow { position: absolute; inset: -120px 0 auto; height: 620px; pointer-events: none;
+    background: radial-gradient(500px 260px at 30% 40%, rgba(45,212,191,.22), transparent 70%),
+                radial-gradient(520px 280px at 70% 30%, rgba(96,165,250,.20), transparent 70%); }
+  .pill { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--line); background: var(--pill);
+    padding: 6px 14px; border-radius: 999px; font-size: 13px; color: var(--muted); position: relative; }
+  .pill b { color: var(--accent); font-weight: 600; }
+  h1 { font-size: 76px; line-height: 1.02; letter-spacing: -0.035em; margin: 22px auto 20px; max-width: 900px; position: relative; font-weight: 750; }
+  h1 .grad { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-size: 20px; color: var(--muted); max-width: 640px; margin: 0 auto; position: relative; }
+  .ctas { display: flex; gap: 14px; justify-content: center; margin-top: 34px; position: relative; flex-wrap: wrap; }
+  .btn { padding: 13px 22px; border-radius: 10px; font-weight: 600; font-size: 15px; }
+  .btn-primary { background: var(--text); color: var(--bg); }
+  .install { display: inline-flex; align-items: center; gap: 14px; border: 1px solid var(--line); background: var(--bg2); padding: 12px 16px; border-radius: 10px; font-size: 14px; }
+  .install .dollar { color: var(--accent); }
+  .install .copy { color: var(--muted); border-left: 1px solid var(--line); padding-left: 12px; font-family: inherit; font-size: 12px; }
+
+  /* product shot */
+  .shot { position: relative; margin: 64px auto 0; max-width: 1080px; border-radius: 14px; padding: 1px;
+    background: linear-gradient(180deg, rgba(45,212,191,.6), rgba(96,165,250,.15) 40%, transparent); box-shadow: 0 40px 120px -30px rgba(45,212,191,.35); }
+  .window { background: var(--win); border-radius: 13px; overflow: hidden; }
+  .chrome { display: flex; gap: 8px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--dot); }
+  .url { margin-left: 14px; flex: 1; max-width: 420px; background: var(--win-bar); border-radius: 6px; padding: 4px 12px; font-size: 12px; color: var(--muted); }
+  .crop { aspect-ratio: 1200 / 470; overflow: hidden; }
+  .crop img { width: 100%; height: 100%; object-fit: cover; object-position: bottom; display: block; }
+  .fade { height: 140px; margin-top: -140px; position: relative; background: linear-gradient(transparent, var(--bg)); }
+
+  /* logos / trust strip */
+  .strip { display: flex; justify-content: center; gap: 44px; color: var(--muted); font-size: 14px; padding: 40px 0 10px; flex-wrap: wrap; }
+  .strip span b { color: var(--text); font-weight: 600; }
+
+  /* features */
+  section { padding: 96px 0 0; }
+  .eyebrow { color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+  h2 { font-size: 44px; letter-spacing: -0.025em; line-height: 1.1; margin: 10px 0 14px; }
+  .lead { color: var(--muted); font-size: 18px; max-width: 620px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+  .card { background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 26px; }
+  .card h3 { margin: 16px 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 18px;
+    background: rgba(45,212,191,.1); border: 1px solid rgba(45,212,191,.25); color: var(--accent); }
+  .card.big { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  .badges { display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; align-items: center; gap: 12px; background: var(--row); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+  .b-ok { color: var(--ok); background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.35); }
+  .b-err { color: var(--err); background: rgba(244,63,94,.12); border: 1px solid rgba(244,63,94,.35); }
+  .b-load { color: var(--warn); background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); }
+  .row .k { flex: 1; }
+  .row .t { color: var(--muted); }
+
+  /* code */
+  .split { display: grid; grid-template-columns: 1fr 1.15fr; gap: 56px; align-items: center; }
+  .steps { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 18px; }
+  .steps li { display: flex; gap: 14px; }
+  .num { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; font-size: 13px; color: var(--accent); }
+  .steps b { display: block; }
+  .steps span { color: var(--muted); font-size: 15px; }
+  pre { margin: 0; background: var(--bg2); border: 1px solid var(--line); border-radius: 14px; padding: 26px 28px; font-size: 14px; line-height: 1.75; overflow: hidden; }
+  .c-k { color: var(--c-k); } .c-s { color: var(--c-s); } .c-t { color: var(--c-t); } .c-m { color: var(--muted); }
+  .added { display: block; margin: 0 -28px; padding: 0 28px; background: rgba(45,212,191,.12); box-shadow: inset 3px 0 var(--accent); }
+
+  /* cta */
+  .cta { margin: 110px 0 0; text-align: center; padding: 72px 32px; border-radius: 20px; border: 1px solid var(--line);
+    background: radial-gradient(600px 240px at 50% 0%, rgba(45,212,191,.18), transparent 70%), var(--bg2); }
+  .cta h2 { font-size: 40px; }
+  footer { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; padding: 48px 0 56px; }
+  footer div { display: flex; gap: 24px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <div class="logo"><div class="logo-mark">SWR</div> SWR Devtools</div>
+      <div class="nav-links"><a>Docs</a><a>Live demo</a><a>API</a><a class="gh">★ GitHub</a></div>
+    </nav>
+
+    <header class="hero">
+      <div class="glow"></div>
+      <div class="pill"><b>v0.3.2</b> Now a TanStack Devtools plugin →</div>
+      <h1>See inside your <span class="grad">SWR cache</span></h1>
+      <p class="sub">A floating devtools panel for React apps using SWR. Inspect, edit and revalidate every key while your app runs. Ships zero bytes to production.</p>
+      <div class="ctas">
+        <a class="btn btn-primary">Get started</a>
+        <div class="install mono"><span><span class="dollar">$</span> npm i -D swr-devtools-react</span><span class="copy">Copy</span></div>
+      </div>
+
+      <div class="shot">
+        <div class="window">
+          <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url mono">localhost:3000/dashboard</span></div>
+          <div class="crop light-only"><img src="panel-detail.png" alt="The SWR Devtools panel with a key selected, showing its data as a JSON tree." /></div>
+          <div class="crop dark-img dark-only"><img src="panel-dark.png" alt="The SWR Devtools panel in its dark theme, listing cache keys with their status." /></div>
+        </div>
+      </div>
+      <div class="fade"></div>
+    </header>
+
+    <div class="strip">
+      <span><b>React</b> 18 &amp; 19</span><span><b>SWR</b> 2</span><span><b>Next.js</b> App &amp; Pages Router</span><span><b>TanStack</b> Devtools plugin</span><span><b>0 KB</b> in production</span>
+    </div>
+
+    <section>
+      <div class="eyebrow">What you get</div>
+      <h2>Every key, every state, live.</h2>
+      <p class="lead">Stop logging the cache to the console. The panel lists every key SWR knows about and updates as your app fetches.</p>
+      <div class="grid">
+        <div class="card big">
+          <div>
+            <div class="icon">⚡</div>
+            <h3>Force loading and error states</h3>
+            <p>Flip any key into loading or error to check your skeletons and error boundaries, then restore the real data. No mocking the network.</p>
+          </div>
+          <div class="badges">
+            <div class="row"><span class="badge b-ok">Success</span><span class="k mono">/api/user</span><span class="t">2s ago</span></div>
+            <div class="row"><span class="badge b-load">Loading</span><span class="k mono">/api/feed?page=1</span><span class="t">forced</span></div>
+            <div class="row"><span class="badge b-err">Error</span><span class="k mono">/api/billing</span><span class="t">forced</span></div>
+          </div>
+        </div>
+        <div class="card"><div class="icon">⌕</div><h3>Inspect any key</h3><p>Search, sort, and open a key to see its full key, error and data as a JSON tree.</p></div>
+        <div class="card"><div class="icon">✎</div><h3>Edit in place</h3><p>Change cached data and watch your UI update. Revalidate, delete, or clear it all.</p></div>
+        <div class="card"><div class="icon">◐</div><h3>Can't clash with your CSS</h3><p>Rendered in a Shadow DOM, with light and dark themes that follow the system.</p></div>
+        <div class="card"><div class="icon">∅</div><h3>Zero production cost</h3><p>Renders nothing in production builds. Its code is left out of the bundle.</p></div>
+      </div>
+    </section>
+
+    <section class="split">
+      <div>
+        <div class="eyebrow">Setup</div>
+        <h2>One component. That's it.</h2>
+        <p class="lead">No provider, no middleware, no config.</p>
+        <ul class="steps">
+          <li><span class="num">1</span><div><b>Install</b><span>As a dev dependency. Works with npm, pnpm, Yarn and Bun.</span></div></li>
+          <li><span class="num">2</span><div><b>Render it inside SWRConfig</b><span>The panel reads the nearest cache.</span></div></li>
+          <li><span class="num">3</span><div><b>Click the SWR button</b><span>It sits in the corner of your app in development.</span></div></li>
+        </ul>
+      </div>
+<pre><span class="c-k">import</span> { SWRConfig } <span class="c-k">from</span> <span class="c-s">'swr'</span>;
+<span class="c-k">import</span> { SWRDevtools } <span class="c-k">from</span> <span class="c-s">'swr-devtools-react'</span>;
+
+<span class="c-k">export function</span> <span class="c-t">Root</span>() {
+  <span class="c-k">return</span> (
+    &lt;<span class="c-t">SWRConfig</span> value={{ fetcher }}&gt;
+      &lt;<span class="c-t">App</span> /&gt;
+<span class="added">      &lt;<span class="c-t">SWRDevtools</span> /&gt;</span>    &lt;/<span class="c-t">SWRConfig</span>&gt;
+  );
+}</pre>
+    </section>
+
+    <div class="cta">
+      <h2>Try it without installing anything</h2>
+      <p class="lead" style="margin: 0 auto 30px">The live demo runs the real panel against a mock API in your browser.</p>
+      <div class="ctas" style="margin-top:0"><a class="btn btn-primary">Open the live demo</a><a class="btn" style="border:1px solid var(--line)">Read the docs</a></div>
+    </div>
+
+    <footer>
+      <span>MIT licensed. Inspired by TanStack Query Devtools.</span>
+      <div><a>Roadmap</a><a>Contributing</a><a>npm</a><a>GitHub</a></div>
+    </footer>
+  </div>
+</body>
+</html>

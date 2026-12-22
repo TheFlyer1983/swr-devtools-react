@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>SWR Devtools for React</title>
+<style>
+  :root { --bg: #0a0a0a; --panel: #111; --line: #262626; --text: #ededed; --muted: #8f8f8f; --accent: #a3e635; --err: #fb7185; --warn: #fbbf24;
+    --on-accent: #0a0a0a; --accent-text: #a3e635; --c-p: #c4b5fd; --c-t: #7dd3fc; --ring: rgba(163,230,53,.06); --shadow: rgba(0,0,0,.8); }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #fafaf9; --panel: #ffffff; --line: #e7e5e4; --text: #0c0a09; --muted: #6b6560; --accent: #a3e635; --err: #e11d48; --warn: #b45309;
+      --on-accent: #0c0a09; --accent-text: #4d7c0f; --c-p: #7c3aed; --c-t: #0369a1; --ring: rgba(132,204,22,.18); --shadow: rgba(12,10,9,.25); }
+    .live .dark-only { display: none; }
+  }
+  @media (prefers-color-scheme: dark) { .live .light-only { display: none; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px; background-position: -1px -1px; }
+  .veil { background: radial-gradient(900px 600px at 50% 0%, transparent, var(--bg) 75%); }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; font-size: 14px; }
+  .logo { font-weight: 700; } .logo span { color: var(--accent-text); }
+  .links { display: flex; gap: 26px; color: var(--muted); }
+  .links b { color: var(--text); font-weight: 500; }
+
+  .hero { display: grid; grid-template-columns: 1fr 1.35fr; gap: 48px; align-items: center; padding: 60px 0 40px; }
+  .prompt { color: var(--accent-text); font-size: 13px; }
+  h1 { font-family: -apple-system, "Inter", sans-serif; font-size: 58px; line-height: 1.04; letter-spacing: -0.04em; margin: 14px 0 18px; font-weight: 800; }
+  h1 .hl { color: var(--on-accent); background: var(--accent); padding: 0 10px; border-radius: 4px; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0 0 28px; max-width: 460px; }
+  .cmd { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 14px 16px; max-width: 440px; }
+  .cmd .d { color: var(--accent-text); margin-right: 8px; }
+  .cmd .c { color: var(--muted); font-size: 12px; border: 1px solid var(--line); padding: 2px 8px; border-radius: 4px; }
+  .more { margin-top: 18px; display: flex; gap: 22px; font-size: 14px; }
+  .more a { color: var(--text); border-bottom: 1px solid var(--accent); }
+
+  .live { position: relative; border: 1px solid var(--line); background: var(--panel); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 6px var(--ring), 0 40px 80px -30px var(--shadow); }
+  .live-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .rec { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-text); }
+  .rec:before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .live img { display: block; width: 100%; }
+  .hint { position: absolute; bottom: 14px; right: 14px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 6px; }
+
+  .ticker { display: flex; gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-top: 40px; font-size: 13px; }
+  .ticker div { flex: 1; padding: 16px 18px; border-right: 1px solid var(--line); color: var(--muted); }
+  .ticker div:last-child { border-right: 0; }
+  .ticker b { color: var(--text); font-weight: 500; }
+
+  section { padding: 90px 0 0; }
+  h2 { font-family: -apple-system, "Inter", sans-serif; font-size: 36px; letter-spacing: -0.03em; margin: 0 0 8px; }
+  .lead { color: var(--muted); margin: 0; }
+  .cmds { margin-top: 36px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .cmds div { background: var(--panel); padding: 24px; }
+  .cmds .k { color: var(--accent-text); font-size: 13px; }
+  .cmds h3 { font-family: -apple-system, "Inter", sans-serif; font-size: 18px; margin: 6px 0 6px; }
+  .cmds p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; margin-right: 6px; border: 1px solid; }
+  .t-ok { color: var(--accent-text); } .t-load { color: var(--warn); } .t-err { color: var(--err); }
+
+  .code { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 36px; }
+  .code > div { background: var(--panel); padding: 22px 24px; }
+  .code .lbl { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  pre { margin: 0; font-size: 13.5px; line-height: 1.8; }
+  .p { color: var(--c-p); } .s { color: var(--accent-text); } .t { color: var(--c-t); } .m { color: var(--muted); }
+  .plus { color: var(--accent-text); }
+
+  footer { margin-top: 100px; padding: 30px 0 50px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  footer div { display: flex; gap: 22px; }
+</style>
+</head>
+<body>
+<div class="veil">
+<div class="wrap">
+  <nav>
+    <div class="logo">swr-devtools<span>_</span></div>
+    <div class="links"><b>docs</b><span>demo</span><span>api</span><span>github ★</span></div>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <div class="prompt">// the panel on the right is real. click around.</div>
+      <h1>Debug your <span class="hl">SWR</span> cache where it lives.</h1>
+      <p class="sub">An in-app devtools panel for SWR. Inspect, edit, revalidate and break any cache key, then ship nothing to production.</p>
+      <div class="cmd"><span><span class="d">$</span>npm i -D swr-devtools-react</span><span class="c">copy</span></div>
+      <div class="more"><a>Get started →</a><a>Next.js guide</a><a>TanStack plugin</a></div>
+    </div>
+
+    <div class="live">
+      <div class="live-head"><span class="rec">live · mock API in your browser</span><span>4 keys</span></div>
+      <img class="dark-only" src="panel-dark.png" alt="The live demo: requests above the SWR Devtools panel showing their cache keys." />
+      <img class="light-only" src="panel-light.png" alt="The live demo: requests above the SWR Devtools panel showing their cache keys." />
+      <div class="hint">↑ hit Revalidate</div>
+    </div>
+  </div>
+
+  <div class="ticker">
+    <div><b>React</b> 18 · 19</div><div><b>SWR</b> 2</div><div><b>Next.js</b> app + pages</div><div><b>TanStack</b> plugin</div><div><b>0 KB</b> prod</div>
+  </div>
+
+  <section>
+    <h2>Four things you'll do every day</h2>
+    <p class="lead">Each one is a button in the panel. No code changes, no network mocking.</p>
+    <div class="cmds">
+      <div><div class="k">01 / inspect</div><h3>Read any key</h3><p>Search, sort and open a key: full key, error and data as a JSON tree. Statuses update live.</p></div>
+      <div><div class="k">02 / edit</div><h3>Change the data</h3><p>Edit cached data in place and watch your components re-render with it.</p></div>
+      <div><div class="k">03 / break</div><h3>Force a state</h3><p><span class="tag t-load">loading</span><span class="tag t-err">error</span> on demand, to check skeletons and error UI. Restore when done.</p></div>
+      <div><div class="k">04 / reset</div><h3>Revalidate or delete</h3><p>Refetch one key, delete it, or clear the whole cache.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>One line in your app</h2>
+    <p class="lead">Render it inside SWRConfig. In production builds it renders nothing and its code is dropped.</p>
+    <div class="code">
+      <div><div class="lbl">app/root.tsx</div>
+<pre><span class="p">import</span> { SWRDevtools } <span class="p">from</span> <span class="s">'swr-devtools-react'</span>;
+
+&lt;<span class="t">SWRConfig</span> value={{ fetcher }}&gt;
+  &lt;<span class="t">App</span> /&gt;
+<span class="plus">+ &lt;SWRDevtools /&gt;</span>
+&lt;/<span class="t">SWRConfig</span>&gt;</pre></div>
+      <div><div class="lbl">production bundle</div>
+<pre><span class="m">// swr-devtools-react</span>
+<span class="m">// → renders null</span>
+<span class="m">// → 0 bytes shipped</span>
+
+<span class="m">// need it on staging?</span>
+<span class="p">import</span> { SWRDevtools } <span class="p">from</span>
+  <span class="s">'swr-devtools-react/production'</span>;</pre></div>
+    </div>
+  </section>
+
+  <footer><span>MIT · inspired by TanStack Query Devtools</span><div><span>roadmap</span><span>contributing</span><span>npm</span><span>github</span></div></footer>
+</div>
+</div>
+</body>
+</html>
