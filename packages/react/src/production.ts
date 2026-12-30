@@ -2,7 +2,7 @@ import { SWRDevtoolsPanel } from './swr-devtools-panel.tsx';
 import { createPlugin, type SWRDevtoolsPlugin } from './tanstack-plugin.tsx';
 
 export { SWRDevtools } from './swr-devtools.tsx';
-export type { ButtonPosition, SWRDevtoolsProps } from './swr-devtools.tsx';
+export type { ButtonPosition, PanelShortcut, SWRDevtoolsProps } from './swr-devtools.tsx';
 export { SWRDevtoolsCache } from './swr-devtools-cache.tsx';
 export type { SWRDevtoolsCacheProps } from './swr-devtools-cache.tsx';
 export { SWRDevtoolsPanel } from './swr-devtools-panel.tsx';

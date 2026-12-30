@@ -84,6 +84,7 @@ import { SWRDevtools } from 'swr-devtools-react';
 
 - A floating button opens and closes the panel. Open/closed state persists across reloads.
 - Configurable button corner and panel dock position (bottom or right).
+- Opt-in keyboard shortcut, with exact modifiers and no default. Ignore editable elements, composition and repeated keydown. Hide the button only when a shortcut is configured.
 - Resizable panel.
 - Renders inside a Shadow DOM.
 
