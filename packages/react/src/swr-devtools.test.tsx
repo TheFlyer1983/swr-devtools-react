@@ -92,6 +92,165 @@ describe('<SWRDevtools />', () => {
     );
   });
 
+  describe('keyboard shortcut', () => {
+    const shortcut = { key: 'k', altKey: true };
+
+    it('is opt-in and matches the specified key and exact modifiers', () => {
+      const { unmount } = renderDevtools();
+      fireEvent.keyDown(window, { key: 'k', altKey: true });
+      expect(find('.panel')).toBeNull();
+      unmount();
+      renderDevtools({ shortcut });
+      fireEvent.keyDown(window, { key: 'k' });
+      fireEvent.keyDown(window, { key: 'k', altKey: true, ctrlKey: true });
+      fireEvent.keyDown(window, { key: 'q', altKey: true });
+      expect(find('.panel')).toBeNull();
+      expect(fireEvent.keyDown(window, { key: 'K', altKey: true })).toBe(false);
+      expect(find('.panel')).not.toBeNull();
+      expect(saved()).toMatchObject({ isOpen: true });
+      fireEvent.keyDown(window, { key: 'k', altKey: true, repeat: true });
+      expect(find('.panel')).not.toBeNull();
+      fireEvent.keyDown(window, { key: 'k', altKey: true });
+      expect(find('.panel')).toBeNull();
+      expect(saved()).toMatchObject({ isOpen: false });
+    });
+
+    it('ignores input, textarea, select, editable descendants and composition', () => {
+      renderDevtools({ shortcut });
+      const editor = document.createElement('div');
+      editor.innerHTML =
+        '<input><textarea></textarea><select><option>Example</option></select><div contenteditable="true"><span>edit</span></div>';
+      document.body.append(editor);
+      try {
+        for (const tag of ['input', 'textarea', 'select', 'span']) {
+          expect(fireEvent.keyDown(editor.querySelector(tag)!, { key: 'k', altKey: true })).toBe(
+            true
+          );
+        }
+        fireEvent.keyDown(window, { key: 'k', altKey: true, isComposing: true });
+        expect(find('.panel')).toBeNull();
+      } finally {
+        editor.remove();
+      }
+    });
+
+    it('honors nested false and reenabled editability and inherits invalid attributes', () => {
+      renderDevtools({ shortcut });
+      const editor = document.createElement('div');
+      editor.innerHTML = `
+        <div contenteditable="true">
+          <div contenteditable="invalid"><span id="invalid">edit</span></div>
+          <div contenteditable="false"><span id="noneditable">plain</span>
+            <div contenteditable="plaintext-only"><span id="reenabled">edit</span></div>
+          </div>
+        </div>`;
+      document.body.append(editor);
+      try {
+        for (const id of ['invalid', 'reenabled']) {
+          expect(
+            fireEvent.keyDown(editor.querySelector('#' + id)!, { key: 'k', altKey: true })
+          ).toBe(true);
+        }
+        expect(find('.panel')).toBeNull();
+        expect(
+          fireEvent.keyDown(editor.querySelector('#noneditable')!, { key: 'k', altKey: true })
+        ).toBe(false);
+        expect(find('.panel')).not.toBeNull();
+      } finally {
+        editor.remove();
+      }
+    });
+
+    it('only hides the button when a shortcut exists and still opens and closes', () => {
+      const { unmount } = renderDevtools({ hideToggleButton: true });
+      expect(find('.toggle')).not.toBeNull();
+      unmount();
+      renderDevtools({ shortcut, hideToggleButton: true });
+      expect(find('.toggle')).toBeNull();
+      fireEvent.keyDown(window, { key: 'k', altKey: true });
+      expect(find('.panel')).not.toBeNull();
+      const field = get('input');
+      fireEvent.keyDown(field, { key: 'k', altKey: true, composed: true });
+      expect(find('.panel')).not.toBeNull();
+      click('[aria-label="Close SWR Devtools"]');
+      expect(find('.panel')).toBeNull();
+      expect(find('.toggle')).toBeNull();
+    });
+
+    it('focuses the panel on shortcut from the visible toggle, but preserves external focus', () => {
+      renderDevtools({ shortcut });
+      const prior = document.createElement('button');
+      document.body.append(prior);
+      try {
+        const button = get('.toggle');
+        button.focus();
+        fireEvent.keyDown(button, { key: 'k', altKey: true, composed: true });
+        const close = get('[aria-label="Close SWR Devtools"]');
+        expect(document.querySelector('[data-swr-devtools]')?.shadowRoot?.activeElement).toBe(
+          close
+        );
+        fireEvent.keyDown(close, { key: 'k', altKey: true, composed: true });
+        expect(document.querySelector('[data-swr-devtools]')?.shadowRoot?.activeElement).toBe(
+          get('.toggle')
+        );
+        prior.focus();
+        fireEvent.keyDown(prior, { key: 'k', altKey: true });
+        expect(find('.panel')).not.toBeNull();
+        expect(document.activeElement).toBe(prior);
+      } finally {
+        prior.remove();
+      }
+    });
+
+    it('focuses the hidden-toggle panel and restores the previous external focus on close', () => {
+      renderDevtools({ shortcut, hideToggleButton: true });
+      const prior = document.createElement('button');
+      document.body.append(prior);
+      try {
+        prior.focus();
+        fireEvent.keyDown(prior, { key: 'k', altKey: true });
+        const close = get('[aria-label="Close SWR Devtools"]');
+        expect(document.querySelector('[data-swr-devtools]')?.shadowRoot?.activeElement).toBe(
+          close
+        );
+        fireEvent.keyDown(close, { key: 'k', altKey: true, composed: true });
+        expect(find('.panel')).toBeNull();
+        expect(document.activeElement).toBe(prior);
+
+        fireEvent.keyDown(prior, { key: 'k', altKey: true });
+        click('[aria-label="Close SWR Devtools"]');
+        expect(document.activeElement).toBe(prior);
+      } finally {
+        prior.remove();
+      }
+    });
+
+    it('uses changed props once, removes the shortcut, and cleans up on unmount', () => {
+      const { rerender, unmount } = renderDevtools({ shortcut, hideToggleButton: true });
+      const keyDown = (key: string) => fireEvent.keyDown(window, { key, altKey: true });
+      rerender(<SWRDevtools shortcut={{ key: 'j', altKey: true }} hideToggleButton />);
+      expect(keyDown('k')).toBe(true);
+      expect(keyDown('j')).toBe(false);
+      expect(find('.panel')).not.toBeNull();
+      keyDown('j');
+      expect(find('.panel')).toBeNull();
+      rerender(<SWRDevtools hideToggleButton />);
+      expect(find('.toggle')).not.toBeNull();
+      expect(keyDown('j')).toBe(true);
+      rerender(<SWRDevtools shortcut={{ key: 'j', altKey: true }} />);
+      unmount();
+      expect(keyDown('j')).toBe(true);
+    });
+
+    it('does not consume an already handled shortcut', () => {
+      renderDevtools({ shortcut });
+      const event = new KeyboardEvent('keydown', { key: 'k', altKey: true, cancelable: true });
+      event.preventDefault();
+      window.dispatchEvent(event);
+      expect(find('.panel')).toBeNull();
+    });
+  });
+
   it('opens straight away with initialIsOpen', () => {
     renderDevtools({ initialIsOpen: true });
 

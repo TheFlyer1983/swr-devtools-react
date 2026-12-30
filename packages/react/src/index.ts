@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import * as devtools from './production.ts';
 import { createPlugin, type SWRDevtoolsPlugin } from './tanstack-plugin.tsx';
 
-export type { ButtonPosition, SWRDevtoolsProps } from './swr-devtools.tsx';
+export type { ButtonPosition, PanelShortcut, SWRDevtoolsProps } from './swr-devtools.tsx';
 export type { SWRDevtoolsCacheProps } from './swr-devtools-cache.tsx';
 export type { SWRDevtoolsPanelProps } from './swr-devtools-panel.tsx';
 export type { PanelPosition, Theme } from './storage.ts';

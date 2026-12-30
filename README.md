@@ -88,9 +88,17 @@ A cache stays in the switcher while its `<SWRDevtoolsCache />` is mounted. The n
 | `position`       | `'bottom'` \| `'right'`                                              | `'bottom'`       | Where the panel docks.                                                                                                               |
 | `theme`          | `'system'` \| `'light'` \| `'dark'`                                  | none             | Sets the theme from your app and hides the panel's theme picker. See [Theme](#theme).                                                |
 
+An optional keyboard shortcut can toggle the panel without using the floating button:
+
+```tsx
+<SWRDevtools shortcut={{ key: 'k', ctrlKey: true, shiftKey: true }} hideToggleButton />
+```
+
+`shortcut` is a `PanelShortcut` (`{ key: string, altKey?: boolean, ctrlKey?: boolean, metaKey?: boolean, shiftKey?: boolean }`). There is no default shortcut. The key is matched case-insensitively against `KeyboardEvent.key` with exact modifiers. Keyboard layout and platform can change this value (for example, Option+K on macOS may produce a different character), so check your shortcut before hiding the button. Shortcuts are ignored in inputs, textareas, selects and contenteditable elements, on repeated keydown or while composing text. Set `hideToggleButton` (default false) to hide the button when a shortcut is configured.
+
 Drag the panel's edge to resize it, or focus the edge and use the arrow keys. The size is saved in `localStorage` too.
 
-The prop types are exported as `SWRDevtoolsProps`, `ButtonPosition`, `PanelPosition` and `Theme`.
+The prop types are exported as `SWRDevtoolsProps`, `ButtonPosition`, `PanelShortcut`, `PanelPosition` and `Theme`.
 
 ### `<SWRDevtoolsPanel />`
 

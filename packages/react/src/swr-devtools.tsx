@@ -23,6 +23,15 @@ import { ThemeScope, useThemeChoice } from './theme.tsx';
 /** Which corner of the viewport the toggle button sits in. */
 export type ButtonPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
+/** A KeyboardEvent.key and the exact modifiers for an opt-in shortcut. */
+export interface PanelShortcut {
+  key: string;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+}
+
 export interface SWRDevtoolsProps {
   /** Start with the panel open, until the user opens or closes it. Then their choice is remembered. */
   initialIsOpen?: boolean;
@@ -30,6 +39,10 @@ export interface SWRDevtoolsProps {
   buttonPosition?: ButtonPosition;
   /** Where the panel docks. Defaults to `bottom`. */
   position?: PanelPosition;
+  /** Opt-in shortcut to toggle the panel. No shortcut is registered by default. */
+  shortcut?: PanelShortcut;
+  /** Hide the floating button only when a shortcut is configured. */
+  hideToggleButton?: boolean;
   /**
    * Light or dark colours, for a host app that manages the theme itself. When
    * it's set, the panel hides its own theme picker. Without it, the user
@@ -57,6 +70,8 @@ export function SWRDevtools({
   initialIsOpen = false,
   buttonPosition = 'bottom-right',
   position = 'bottom',
+  shortcut,
+  hideToggleButton = false,
   theme
 }: SWRDevtoolsProps): ReactElement | null {
   return (
@@ -65,6 +80,8 @@ export function SWRDevtools({
         initialIsOpen={initialIsOpen}
         buttonPosition={buttonPosition}
         position={position}
+        shortcut={shortcut}
+        hideToggleButton={hideToggleButton}
         theme={theme}
       />
     </ShadowHost>
@@ -75,6 +92,8 @@ interface FloatingProps {
   initialIsOpen: boolean;
   buttonPosition: ButtonPosition;
   position: PanelPosition;
+  shortcut: PanelShortcut | undefined;
+  hideToggleButton: boolean;
   theme: Theme | undefined;
 }
 
@@ -82,8 +101,10 @@ function Floating({
   initialIsOpen,
   buttonPosition,
   position,
+  shortcut,
+  hideToggleButton,
   ...props
-}: FloatingProps): ReactElement {
+}: FloatingProps): ReactElement | null {
   const { theme, onThemeChange } = useThemeChoice(props.theme);
   // Watched here, not in the panel, so ages are right whenever it opens, and
   // the chosen cache is kept while it's closed.
@@ -106,15 +127,61 @@ function Floating({
   };
 
   const toggle = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const focusToggle = useRef(false);
+  const focusPanel = useRef(false);
+  const previousFocus = useRef<HTMLElement | null>(null);
+
+  const key = shortcut?.key;
+  const buttonHidden = Boolean(hideToggleButton && key);
+  const altKey = shortcut?.altKey ?? false;
+  const ctrlKey = shortcut?.ctrlKey ?? false;
+  const metaKey = shortcut?.metaKey ?? false;
+  const shiftKey = shortcut?.shiftKey ?? false;
   useEffect(() => {
-    if (!state.isOpen && focusToggle.current) {
+    if (!key) return undefined;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        event.key.toLowerCase() !== key.toLowerCase() ||
+        event.altKey !== altKey ||
+        event.ctrlKey !== ctrlKey ||
+        event.metaKey !== metaKey ||
+        event.shiftKey !== shiftKey ||
+        isEditableTarget(event)
+      )
+        return;
+      event.preventDefault();
+      const focused = activeElement();
+      if (!state.isOpen && (buttonHidden || focused === toggle.current)) {
+        if (buttonHidden) previousFocus.current = focused;
+        focusPanel.current = true;
+      } else if (state.isOpen && panel.current?.contains(focused)) {
+        focusToggle.current = true;
+      }
+      changed.current = true;
+      setState((current) => ({ ...current, isOpen: !current.isOpen }));
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [key, altKey, ctrlKey, metaKey, shiftKey, state.isOpen, buttonHidden]);
+
+  useEffect(() => {
+    if (state.isOpen && focusPanel.current) {
+      focusPanel.current = false;
+      panel.current?.querySelector<HTMLElement>('[aria-label="Close SWR Devtools"]')?.focus();
+    } else if (!state.isOpen && focusToggle.current) {
       focusToggle.current = false;
-      toggle.current?.focus();
+      if (toggle.current) toggle.current.focus();
+      else if (previousFocus.current?.isConnected) previousFocus.current.focus();
+      previousFocus.current = null;
     }
   }, [state.isOpen]);
 
   if (!state.isOpen) {
+    if (buttonHidden) return null;
     return (
       <ThemeScope theme={theme}>
         <button
@@ -139,6 +206,7 @@ function Floating({
   return (
     <ThemeScope theme={theme}>
       <aside
+        ref={panel}
         className="panel"
         data-position={position}
         aria-label="SWR Devtools"
@@ -157,6 +225,34 @@ function Floating({
       </aside>
     </ThemeScope>
   );
+}
+
+/** Use the original event path, not the retargeted shadow host. */
+function isEditableTarget(event: globalThis.KeyboardEvent): boolean {
+  const elements = event
+    .composedPath()
+    .filter((target): target is Element => target instanceof Element);
+  if (elements.some((element) => element.matches('input, textarea, select'))) return true;
+
+  // In a browser, native editability accounts for inherited and explicit false states.
+  const target = elements[0];
+  if (target instanceof HTMLElement && typeof target.isContentEditable === 'boolean')
+    return target.isContentEditable;
+
+  // For DOM implementations without isContentEditable, ignore invalid values
+  // and stop at the first valid inherited editing boundary.
+  for (const element of elements) {
+    const value = element.getAttribute('contenteditable')?.toLowerCase();
+    if (value === '' || value === 'true' || value === 'plaintext-only') return true;
+    if (value === 'false') return false;
+  }
+  return false;
+}
+
+function activeElement(): HTMLElement | null {
+  let element = document.activeElement;
+  while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+  return element instanceof HTMLElement ? element : null;
 }
 
 interface ResizeHandleProps {
